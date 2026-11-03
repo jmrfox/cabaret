@@ -2,6 +2,39 @@
 
 A short log of design choices, new dependencies and changes of direction. Newest first.
 
+## 2026-11-03: Components from face labels, capped by fans (plan 013)
+**Context:** The whole-cell model needs the cell split into components
+whose grouping can vary, each a closed surface with its interfaces marked.
+**Decision:** `cabaret.segmentation` works from the segmenter's per-face
+labels and SDF only. Interfaces are loops of edges between differently
+labelled faces; any connected grouping of parts is closed by fanning each
+open loop from its centroid. neuromesh's own capped part OBJs are not used,
+since their caps exist only between its parts. Groupings must be connected,
+so plan 012's "k spines per component" became `merge_by_area`, a greedy
+merge of adjacent components up to a membrane budget. The thin/thick cut is
+median SDF 0.1, not neuromesh's 0.0305, which would call TS48's part a
+dendrite. No new dependencies (networkx, trimesh, numpy). The axon is not
+identified: the user judged the thin, smooth processes first ranked as
+candidates to be spines, and pointed to the primary process with the
+fewest spines (part 1). `axon_candidates` now ranks primary processes by
+spine density, and the model is built with and without part 1 as the axon.
+
+## 2026-11-03: Scope of the whole-cell model (plan 012)
+**Context:** The next goal is one effective model of the whole cell,
+assembled from fitted components of the neuromesh segmentation, simulated
+with Na/K channels and later fitted to recordings.
+**Decision:** Partitions have two sweep axes of equal standing: cabaret
+groups neuromesh parts into components, and neuromesh runs with different
+parameters. All 76 spines use their `cell.obj` tracing; the TS meshes only
+measure tracing sensitivity. The soma is reduced both as one compartment
+with access resistances and as a tree, and the better one is kept. Axon
+sharing across spines has no data and is swept as a scenario parameter.
+Na/K channels go on the soma and the axon, whose process must first be
+identified in the mesh. The ephys data (in vitro current steps, in vivo
+intracellular) are not from the reconstructed cell, so fitting to them is
+population-level. Rejected: substituting TS meshes into the cell (mixed
+tracing quality, extra grafting).
+
 ## 2026-10-26: Long studies run as scripts; notebooks load saved results
 **Context:** Notebook 05 (TS1 mesh convergence) needs tens of minutes of
 solves on fine meshes, plus about 40 minutes to mesh at 0.05 µm the first

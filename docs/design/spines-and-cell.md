@@ -97,6 +97,35 @@ The parent is every cell part except the spine's own.
 **TS1:** the neck electrode ties 2,044 nodes and removes 6.3 µm² of
 membrane. The traced base reaches into the parent (4.9 µm² inside).
 
+## Parts, kinds and components of the whole cell *(implemented, plan 013)*
+
+`cabaret.segmentation` reads the segmentation itself (segmented mesh,
+per-face part label and SDF), not the capped part OBJs:
+- **part graph:** one edge per **interface**, a loop of mesh edges between
+  two parts, with its cap area and normal. Current run: 91 parts, 130
+  loops between 97 part pairs (18 are open arcs where three parts meet;
+  a few loops have 3–5 vertices).
+- **kinds:** soma (segment 2); thick parts (median SDF > 0.1) are
+  dendrites, or soma pieces if small and touching the soma; connected thin
+  parts form **units**, labelled spine. Result: 5 dendrite parts, the soma
+  plus 4 pieces, 75 thin units (76 toric spines expected). All 7 traced
+  spines come out as spines.
+- **axon:** not identified in the data. The user's reading: thin
+  spine-free-looking processes are spines, and the axon, if present, is the
+  large process from the soma with noticeably fewer spines.
+  `axon_candidates` ranks primary processes by spine density; part 1 is
+  lowest (6 spines, 1.6 per 100 µm², against 2.1–3.9 for the other four).
+  Because this is uncertain, the model is built **both ways**: no axon
+  (part 1 a dendrite) and part 1 as the axon (`label_parts(axon=[1])`).
+  The choice is stored in each partition's recipe.
+- **partitions** are connected groupings of parts: `per_part`, `per_unit`
+  (81 components), and `merge_by_area` (greedy, up to a membrane budget;
+  e.g. 30 components at 1,000 µm²).
+- **component surfaces:** the component's faces with each open loop closed
+  by a fan cap; `cap_attachments` ties the FEM nodes on each cap into an
+  attachment electrode for `build_reference`. Neighbouring caps fan from the
+  same centroid, so component volumes add up exactly.
+
 ## Still to do (plan 004)
 
 - the tracing comparison for TS1 (TS mesh against part 17);

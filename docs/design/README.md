@@ -132,6 +132,7 @@ load (mesh / voxels / masks)
 | Sites: AZ loading, geodesic patches, uniform and jitter samplers | implemented | 003 |
 | Port matrices, clamping, rank and diagonal + low-rank bounds, loopiness, lobes | implemented | 003, 005 |
 | Neck ports from contact with the segmented cell mesh | implemented | 004 |
+| Whole-cell part graph, part kinds, partitions, capped component surfaces | implemented (axon: built with and without part 1) | 012, 013 |
 | Tree realization, membrane assignment, branch merging | implemented | 005 |
 | Fitting (JAX) and jaxley export | implemented | 006 |
 | Surface repair, voxel input | not started | – |
