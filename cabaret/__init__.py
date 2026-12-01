@@ -2,7 +2,17 @@
 
 from importlib.metadata import version
 
-from cabaret import fit, graft, jaxley_io, ports, reduce, segmentation, toric, viz
+from cabaret import (
+    fit,
+    graft,
+    jaxley_io,
+    ports,
+    reduce,
+    segmentation,
+    shapes,
+    toric,
+    viz,
+)
 from cabaret.circuit import (
     CompartmentGraph,
     PortSolver,
@@ -62,6 +72,7 @@ __all__ = [
     "reduce",
     "sample_uniform",
     "segmentation",
+    "shapes",
     "sites_from_points",
     "simulate_current",
     "solve_dc",

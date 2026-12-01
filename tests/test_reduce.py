@@ -41,3 +41,25 @@ def test_diag_lowrank_bound_is_zero_for_diag_plus_rank2(rng):
     err = ports.diag_lowrank_bound(z)
     assert err[2] < 1e-3
     assert np.all(err <= ports.rank_bound(z) + 1e-9)
+
+
+def test_join_steps_finds_cherry_on_tree_metric() -> None:
+    # Tree ((a,b),c,(d,e)) with distinct branch lengths: on a tree metric,
+    # neighbor-joining's first join must be one of the two cherries.
+    leaf = {"a": 1.0, "b": 2.0, "c": 3.0, "d": 1.5, "e": 2.5}
+    inner = {"a": 0.5, "b": 0.5, "c": 0.0, "d": 0.7, "e": 0.7}  # to the centre
+    side = {"a": "L", "b": "L", "c": "C", "d": "R", "e": "R"}
+    names = list(leaf)
+    d = np.zeros((5, 5))
+    for i, x in enumerate(names):
+        for j, y in enumerate(names):
+            if i != j:
+                d[i, j] = (
+                    leaf[x]
+                    + leaf[y]
+                    + (0 if side[x] == side[y] else inner[x] + inner[y])
+                )
+    steps = reduce.join_steps(d, names)
+    first = {steps[0].labels[k] for k in steps[0].pair}
+    assert first in ({"a", "b"}, {"d", "e"})
+    assert len(steps) == 2  # until three clusters remain

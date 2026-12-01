@@ -99,6 +99,69 @@ def _nj_topology(d: NDArray[np.float64]) -> tuple[int, list[tuple[int, int]]]:
     return next_id, edges
 
 
+@dataclass
+class JoinStep:
+    """One neighbor-joining step (for illustration; see :func:`join_steps`).
+
+    Parameters
+    ----------
+    q : (n, n) ndarray of float, in Ω
+        The Q-criterion over the current clusters (diagonal set to NaN).
+    labels : list of str
+        Name of each current cluster, e.g. ``"H1"`` or ``"(H2,H3)"``.
+    pair : (int, int)
+        The two clusters joined at this step (the minimum of ``q``).
+    """
+
+    q: NDArray[np.float64]
+    labels: list[str]
+    pair: tuple[int, int]
+
+
+def join_steps(d: ArrayLike, labels: Sequence[str]) -> list[JoinStep]:
+    """Replay neighbor-joining on a distance matrix, step by step.
+
+    :func:`fit_tree` builds its topology with Biopython, which does not expose
+    the intermediate steps. This repeats the textbook algorithm (Saitou &
+    Nei 1987) to show them: at each step the pair minimizing
+    ``Q_ij = (n − 2) d_ij − Σ_k d_ik − Σ_k d_jk`` is joined, and the new
+    cluster's distance to every other is ``(d_ik + d_jk − d_ij) / 2``.
+
+    Parameters
+    ----------
+    d : (P, P) array_like of float
+        Symmetric distance matrix.
+    labels : sequence of P str
+        Port names.
+
+    Returns
+    -------
+    list of JoinStep
+        Steps until three clusters remain (the last join is then forced).
+    """
+    d = np.asarray(d, dtype=float)
+    d = 0.5 * (d + d.T)
+    names = list(labels)
+    steps = []
+    while len(d) > 3:
+        n = len(d)
+        r = d.sum(axis=1)
+        q = (n - 2) * d - r[:, None] - r[None, :]
+        np.fill_diagonal(q, np.nan)
+        i, j = sorted(np.unravel_index(np.nanargmin(q), q.shape))
+        steps.append(JoinStep(q=q, labels=list(names), pair=(int(i), int(j))))
+        new = 0.5 * (d[i] + d[j] - d[i, j])
+        keep = [k for k in range(n) if k not in (i, j)]
+        d = np.block(
+            [
+                [d[np.ix_(keep, keep)], new[keep, None]],
+                [new[None, keep], np.zeros((1, 1))],
+            ]
+        )
+        names = [names[k] for k in keep] + [f"({names[i]},{names[j]})"]
+    return steps
+
+
 def fit_tree(d: ArrayLike) -> PortTree:
     """Fit a tree of resistors to port resistance distances.
 
@@ -223,6 +286,42 @@ def assign_membrane(
     (N,) ndarray of int
         For every node: 0 = ground port, k = patch k−1, −1 = no membrane.
     """
+    v, finger = membrane_fingerprints(graph, params, patches, ground)
+    has_membrane = graph.area > 0
+    out = np.full(graph.n_nodes, -1, dtype=np.int64)
+    vm = v[has_membrane]
+    d2 = (vm**2).sum(1)[:, None] - 2 * vm @ finger.T + (finger**2).sum(1)[None, :]
+    out[has_membrane] = np.argmin(d2, axis=1)
+    return out
+
+
+def membrane_fingerprints(
+    graph: CompartmentGraph,
+    params: Passive,
+    patches: Sequence[ArrayLike],
+    ground: ArrayLike,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Voltage fingerprints of every node and of every port (DC).
+
+    With the ``ground`` port held at rest, a unit current is injected at each
+    other port in turn (see :func:`assign_membrane`).
+
+    Parameters
+    ----------
+    graph : CompartmentGraph
+    params : Passive
+    patches : sequence of P (N,) array_like of float
+        Non-ground port weights.
+    ground : (N,) array_like of float
+        Weights of the ground port.
+
+    Returns
+    -------
+    (N, P) ndarray of float, in Ω
+        Voltage at every node per unit injection: each node's fingerprint.
+    (P + 1, P) ndarray of float, in Ω
+        Fingerprint of each port, ground port first (all zeros).
+    """
     from cabaret.circuit import _normalize, attach_sink
 
     clamped = attach_sink(graph, ground, resistance=1.0)
@@ -230,13 +329,7 @@ def assign_membrane(
     w = np.column_stack([_normalize(p, graph.n_nodes) for p in patches])
     v = solver._lu.solve(w)  # (N, P): voltage at every node per injection
     z = w.T @ v  # (P, P) port fingerprints
-    finger = np.vstack([np.zeros(len(patches)), z])  # ground port first
-    has_membrane = graph.area > 0
-    out = np.full(graph.n_nodes, -1, dtype=np.int64)
-    vm = v[has_membrane]
-    d2 = (vm**2).sum(1)[:, None] - 2 * vm @ finger.T + (finger**2).sum(1)[None, :]
-    out[has_membrane] = np.argmin(d2, axis=1)
-    return out
+    return v, np.vstack([np.zeros(len(patches)), z])
 
 
 def tree_to_graph(

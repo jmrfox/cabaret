@@ -519,7 +519,9 @@ def plot_port_tree(
     for a, b in g.edges:
         ax.plot(*zip(pos[a], pos[b], strict=True), color="gray", lw=1, zorder=1)
     internal = [v for v in g if not is_port[v]]
-    ax.scatter(*np.array([pos[v] for v in internal]).T, s=8, color="gray", zorder=2)
+    if internal:
+        xy_in = np.array([pos[v] for v in internal])
+        ax.scatter(xy_in[:, 0], xy_in[:, 1], s=8, color="gray", zorder=2)
     port_nodes = [int(v) for v in tree.port_node]
     xy = np.array([pos[v] for v in port_nodes])
     c = (
@@ -595,3 +597,226 @@ def vertex_distance_along(
     a = np.asarray(axis, dtype=float)
     a = a / np.linalg.norm(a)
     return (tets.points - np.asarray(origin, dtype=float)) @ a
+
+
+# Validated categorical palette (fixed order; adjacent pairs pass colour-vision
+# checks on a light surface) and chart ink. Ports beyond eight need direct
+# labels or grouping, not more hues.
+PALETTE = [
+    "#2a78d6",  # blue
+    "#eb6834",  # orange
+    "#1baf7a",  # aqua
+    "#eda100",  # yellow
+    "#e87ba4",  # magenta
+    "#008300",  # green
+    "#6250d6",  # violet
+    "#e34948",  # red
+]
+INK = {"primary": "#0b0b0b", "secondary": "#52514e", "muted": "#898781"}
+GRID = "#e1e0d9"
+
+
+def use_style() -> None:
+    """Set matplotlib defaults for the method notebooks.
+
+    Categorical colours in a fixed order (``C0`` … ``C7`` are ``PALETTE``),
+    thin lines, recessive axes and grid, and secondary ink for text.
+    """
+    import matplotlib as mpl
+    from cycler import cycler
+
+    mpl.rcParams.update(
+        {
+            "axes.prop_cycle": cycler(color=PALETTE),
+            "axes.edgecolor": "#c3c2b7",
+            "axes.labelcolor": INK["secondary"],
+            "axes.titlecolor": INK["primary"],
+            "axes.titlesize": 11,
+            "axes.spines.top": False,
+            "axes.spines.right": False,
+            "axes.grid": False,
+            "grid.color": GRID,
+            "grid.linewidth": 0.6,
+            "xtick.color": INK["muted"],
+            "ytick.color": INK["muted"],
+            "xtick.labelcolor": INK["secondary"],
+            "ytick.labelcolor": INK["secondary"],
+            "lines.linewidth": 2.0,
+            "lines.markersize": 7,
+            "legend.frameon": False,
+            "figure.facecolor": "#fcfcfb",
+            "axes.facecolor": "#fcfcfb",
+            "savefig.facecolor": "#fcfcfb",
+            "image.cmap": "Blues",
+        }
+    )
+
+
+def plot_matrix(
+    m: ArrayLike,
+    labels: Sequence[str],
+    ax: "matplotlib.axes.Axes | None" = None,
+    cmap: str = "Blues",
+    center: float | None = None,
+    annotate: bool = True,
+    fmt: str = "{:.1f}",
+    colorbar: str | None = None,
+    highlight: tuple[int, int] | None = None,
+) -> "matplotlib.axes.Axes":
+    """Draw a small labelled matrix as a heatmap.
+
+    Parameters
+    ----------
+    m : (P, P) array_like of float
+        NaN cells are left blank (e.g. a masked diagonal).
+    labels : sequence of P str
+        Row and column names.
+    ax : matplotlib.axes.Axes, optional
+    cmap : str
+        Sequential (one hue) for magnitudes; diverging (e.g. ``"RdBu_r"``)
+        with ``center`` for signed values.
+    center : float, optional
+        Value at the middle of a diverging colour scale (symmetric limits).
+    annotate : bool
+        Write each value in its cell (only sensible for up to about 10 ports).
+    fmt : str
+        Format of the cell text.
+    colorbar : str, optional
+        Colour-bar label with units; no colour bar if omitted.
+    highlight : (int, int), optional
+        Cell to outline (both it and its mirror image).
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+    """
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Rectangle
+
+    m = np.asarray(m, dtype=float)
+    if ax is None:
+        _, ax = plt.subplots(figsize=(0.5 * len(m) + 1.5, 0.5 * len(m) + 1.0))
+    kw = {}
+    if center is not None:
+        span = np.nanmax(np.abs(m - center))
+        kw = {"vmin": center - span, "vmax": center + span}
+    im = ax.imshow(m, cmap=cmap, **kw)
+    ax.set_xticks(range(len(labels)), labels, rotation=90)
+    ax.set_yticks(range(len(labels)), labels)
+    ax.tick_params(length=0)
+    for side in ax.spines.values():
+        side.set_visible(False)
+    if annotate:
+        for i in range(len(m)):
+            for j in range(len(m)):
+                if np.isfinite(m[i, j]):
+                    # White text on dark cells, judged from the cell's own colour.
+                    red, green, blue, _ = im.cmap(im.norm(m[i, j]))
+                    dark = 0.299 * red + 0.587 * green + 0.114 * blue < 0.5
+                    ax.text(
+                        j,
+                        i,
+                        fmt.format(m[i, j]),
+                        ha="center",
+                        va="center",
+                        fontsize=7,
+                        color="white" if dark else INK["primary"],
+                    )
+    if highlight is not None:
+        for i, j in (highlight, highlight[::-1]):
+            ax.add_patch(
+                Rectangle((j - 0.5, i - 0.5), 1, 1, fill=False, lw=2, ec=INK["primary"])
+            )
+    if colorbar is not None:
+        plt.colorbar(im, ax=ax, label=colorbar, shrink=0.8)
+    return ax
+
+
+def tree_layout_3d(tree: "PortTree", port_xyz: ArrayLike) -> NDArray[np.float64]:
+    """Place tree nodes in 3D: ports fixed, internal nodes in between.
+
+    Internal nodes go to the conductance-weighted mean of their neighbours
+    (a harmonic, or Tutte, embedding with weights 1/R), so a node joined by a
+    short branch sits close to its neighbour.
+
+    Parameters
+    ----------
+    tree : PortTree
+    port_xyz : (P, 3) array_like of float, in µm
+        Position of each port (e.g. its patch centre).
+
+    Returns
+    -------
+    (n_nodes, 3) ndarray of float, in µm
+    """
+    n = tree.n_nodes
+    w = 1.0 / np.maximum(tree.resistance, 1e-9 * tree.resistance.max())
+    lap = np.zeros((n, n))
+    for (a, b), wk in zip(tree.edges, w, strict=True):
+        lap[a, b] -= wk
+        lap[b, a] -= wk
+        lap[a, a] += wk
+        lap[b, b] += wk
+    fixed = np.zeros(n, dtype=bool)
+    fixed[tree.port_node] = True
+    pos = np.zeros((n, 3))
+    pos[tree.port_node] = np.asarray(port_xyz, dtype=float)
+    free = ~fixed
+    if free.any():
+        rhs = -lap[np.ix_(free, fixed)] @ pos[fixed]
+        pos[free] = np.linalg.solve(lap[np.ix_(free, free)], rhs)
+    return pos
+
+
+def plot_tree_3d(
+    tets: TetMesh,
+    tree: "PortTree",
+    positions: ArrayLike,
+    port_colors: Sequence[str] | None = None,
+    radius: float | None = None,
+    plotter: "pv.Plotter | None" = None,
+    off_screen: bool | None = None,
+) -> "pv.Plotter":
+    """Draw a resistor tree inside its translucent shape.
+
+    Parameters
+    ----------
+    tets : TetMesh
+    tree : PortTree
+    positions : (n_nodes, 3) array_like of float, in µm
+        Node positions (e.g. from :func:`tree_layout_3d`).
+    port_colors : sequence of str, optional
+        One colour per port; ports default to dark grey.
+    radius : float, optional, in µm
+        Port sphere radius. Defaults to 2% of the mesh diagonal; branch
+        tubes and branch points are drawn thinner.
+    plotter : pyvista.Plotter, optional
+    off_screen : bool, optional
+
+    Returns
+    -------
+    pyvista.Plotter
+    """
+    import pyvista as pv
+
+    pos = np.asarray(positions, dtype=float)
+    size = float(np.linalg.norm(np.ptp(tets.points, axis=0)))
+    r = 0.02 * size if radius is None else radius
+    pl = _plotter(plotter, off_screen)
+    _ghost(pl, tets, opacity=0.18)
+    lines = np.hstack([[2, a, b] for a, b in tree.edges])
+    pl.add_mesh(
+        pv.PolyData(pos, lines=lines).tube(radius=0.25 * r), color=INK["secondary"]
+    )
+    internal = np.setdiff1d(np.arange(tree.n_nodes), tree.port_node)
+    if internal.size:
+        pl.add_mesh(
+            pv.PolyData(pos[internal]).glyph(
+                geom=pv.Sphere(radius=0.45 * r), scale=False, orient=False
+            ),
+            color=INK["secondary"],
+        )
+    colors = port_colors or [INK["secondary"]] * len(tree.port_node)
+    for node, c in zip(tree.port_node, colors, strict=True):
+        pl.add_mesh(pv.Sphere(radius=r, center=pos[node]), color=c)
+    return pl

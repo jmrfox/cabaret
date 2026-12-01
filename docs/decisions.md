@@ -35,6 +35,19 @@ intracellular) are not from the reconstructed cell, so fitting to them is
 population-level. Rejected: substituting TS meshes into the cell (mixed
 tracing quality, extra grafting).
 
+## 2026-10-26: Toy shapes for the method notebooks (plan 011)
+**Context:** The method notebooks need small shapes whose electrical answer
+is known (a branched tree, a ring, two lobes), built from tubes and balls.
+**Decision:** A new module, `cabaret.shapes`, builds them as overlapping
+closed primitives and lets fTetWild mesh their union. No boolean library is
+needed; `manifold3d` was the fallback and was not added. Toy meshes use
+edge 0.06 µm and envelope 0.01 µm, which is about 10× faster than
+0.05/0.005. They are cached in `data/cache/`, named by shape and settings.
+`reduce.join_steps` replays neighbor-joining step by step for illustration
+only. `fit_tree` still uses Biopython. A fixed, colour-vision-checked
+categorical palette (`viz.PALETTE`, `viz.use_style`) is used for the method
+notebooks' figures.
+
 ## 2026-10-26: Long studies run as scripts; notebooks load saved results
 **Context:** Notebook 05 (TS1 mesh convergence) needs tens of minutes of
 solves on fine meshes, plus about 40 minutes to mesh at 0.05 µm the first
