@@ -51,9 +51,10 @@ nodes, so it is singular.
    sides, roughly O(N); COCG for the complex case. The singular C rules out
    simple shifted-system tricks.
 4. **Reuse instead of refactoring:** Schur complements or Woodbury updates
-   between the clamped, membrane-free and full systems. The neck sink node
-   in `ResistanceMetric` links to about 15k nodes, which likely causes the
-   memory jump. Eliminate it last, or apply a Dirichlet clamp instead.
+   between the clamped, membrane-free and full systems. The neck electrode
+   node (`add_electrode`) links to about 15k contact nodes, which likely
+   causes heavy fill (the memory jump in `ResistanceMetric`). Eliminate it
+   last, or treat the electrode as a Dirichlet condition instead.
 
 ## Steps
 
@@ -63,7 +64,7 @@ nodes, so it is singular.
       `scikit-sparse` dependency; note it in decisions.md).
 - [ ] Prototype the block-Krylov frequency sweep and check it against direct
       solves at 0, 100 and 1000 Hz.
-- [ ] Look at the neck sink node's fill and memory.
+- [ ] Look at the neck electrode node's fill and memory.
 
 ## Done when
 
