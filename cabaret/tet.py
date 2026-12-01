@@ -100,6 +100,9 @@ class TetMesh:
         )
 
 
+MAX_VOLUME_ERROR = 0.1  # larger relative change means meshing collapsed
+
+
 @dataclass(frozen=True)
 class FidelityReport:
     """How much tetrahedralization changed the surface.
@@ -144,7 +147,7 @@ def tetrahedralize(
     Parameters
     ----------
     mesh : trimesh.Trimesh
-        Closed surface, in µm.
+        Closed surface, in µm. An inside-out surface is flipped first.
     edge_length : float, in µm
         Target tetrahedron edge length.
     envelope : float, optional, in µm
@@ -162,6 +165,11 @@ def tetrahedralize(
     TetMesh
     FidelityReport
 
+    Raises
+    ------
+    ValueError
+        If the result's volume is off by more than 10% (a collapsed mesh).
+
     Examples
     --------
     >>> sphere = trimesh.creation.icosphere(subdivisions=3, radius=5.0)
@@ -171,6 +179,10 @@ def tetrahedralize(
 
     if envelope is None:
         envelope = edge_length / 50.0
+    if mesh.volume < 0:
+        # fTetWild often returns almost nothing for an inside-out surface
+        mesh = mesh.copy()
+        mesh.invert()
     diag = float(np.linalg.norm(mesh.extents))
     points, tets = pytetwild.tetrahedralize(
         np.ascontiguousarray(mesh.vertices, dtype=np.float64),
@@ -183,7 +195,18 @@ def tetrahedralize(
     )
     used, inverse = np.unique(tets, return_inverse=True)
     tm = TetMesh(points=points[used], tets=inverse.reshape(tets.shape).astype(np.int64))
-    return tm, _fidelity(mesh, tm)
+    report = _fidelity(mesh, tm)
+    _check_volume(report, "fTetWild output")
+    return tm, report
+
+
+def _check_volume(report: FidelityReport, what: str) -> None:
+    """Raise if meshing lost (or invented) volume."""
+    if abs(report.volume_error) > MAX_VOLUME_ERROR:
+        raise ValueError(
+            f"{what}: volume {report.volume_out:.3g} µm³, expected "
+            f"{report.volume_in:.3g} µm³ ({report.n_tets} tetrahedra)"
+        )
 
 
 def _fidelity(mesh: trimesh.Trimesh, tm: TetMesh) -> FidelityReport:
@@ -223,11 +246,18 @@ def tetrahedralize_cached(
     -------
     TetMesh
     FidelityReport
+
+    Raises
+    ------
+    ValueError
+        If the new or saved mesh's volume is off by more than 10%.
     """
     cache = Path(cache)
     if cache.exists():
         tm = TetMesh.load(cache)
-        return tm, _fidelity(mesh, tm)
+        report = _fidelity(mesh, tm)
+        _check_volume(report, f"cached mesh {cache}")
+        return tm, report
     tm, report = tetrahedralize(mesh, edge_length, envelope, optimize, coarsen)
     cache.parent.mkdir(parents=True, exist_ok=True)
     tm.save(cache)

@@ -2,6 +2,21 @@
 
 A short log of design choices, new dependencies and changes of direction. Newest first.
 
+## 2026-11-30: Location-free cable comparison; inside-out surfaces are flipped (plan 014)
+**Context:** Comparing toric_spines_sim's MASCAF cables with the FEM. Synapse
+ports brought in placement error and a placeholder patch size. Meshing five
+spines for it failed intermittently: their surfaces are inside-out, and
+fTetWild then returned almost no tetrahedra in 9 of 18 runs (0 of 18 when
+flipped), which was cached silently.
+**Decision:** Compare whole-spine properties only (spatial modes, uniform
+injection, membrane area, neck-to-neck resistance), at low mesh resolution
+first. toric_spines_sim graphs are exported from its own environment, so
+cabaret gains no dependency. `tetrahedralize` flips inside-out surfaces and
+raises if the volume changes by more than 10%, for cached meshes too.
+**Pinch points:** some handles of the raw meshes are pinch points, which are
+not morphology and are rightly absent from the cables. Whether they affect
+the FEM is open (plan 014, step 2).
+
 ## 2026-11-03: Components from face labels, capped by fans (plan 013)
 **Context:** The whole-cell model needs the cell split into components
 whose grouping can vary, each a closed surface with its interfaces marked.
