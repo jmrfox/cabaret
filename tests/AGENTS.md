@@ -25,5 +25,5 @@ that should be rare.
 - Compare floats with `np.testing.assert_allclose` and set `rtol`/`atol` deliberately. Never compare floats with `==`.
 - Use the `rng` fixture from `conftest.py` for random inputs.
 - Keep tests fast. Mark anything that takes more than a few seconds with `@pytest.mark.slow`.
-- Put small fixture files in `tests/data/`. Never depend on the gitignored top-level `data/`.
+- Put small fixture files in `tests/data/`. Never depend on the top-level `data/`.
 - When you add a test, mention it in your summary so the user knows the suite changed.

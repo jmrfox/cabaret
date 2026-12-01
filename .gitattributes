@@ -1,0 +1,4 @@
+# Keep source data byte-identical: no line-ending conversion
+data/*.obj -text
+data/*.txt -text
+data/neuromesh/** -text

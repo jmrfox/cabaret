@@ -16,9 +16,12 @@ dist/
 htmlcov/
 .ipynb_checkpoints/
 
-# Data: keep the folder and its README, ignore the contents
+# Data: keep the README and source data, ignore generated files
 data/*
 !data/README.md
+!data/*.obj
+!data/*.txt
+!data/neuromesh/
 
 # Private reference PDFs: local only
 /design/*.pdf

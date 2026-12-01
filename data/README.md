@@ -1,6 +1,6 @@
 # data/
 
-Local data files. Everything here except this README is gitignored.
+Source data. Generated files (`cache/`, `renders/`, `*.vtu`) are gitignored.
 
 Record where each dataset came from (URL, version, date fetched) below so it can be re-obtained.
 

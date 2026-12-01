@@ -38,7 +38,7 @@ cabaret/   package source
 tests/          pytest tests (kept small, see tests/AGENTS.md)
 notebooks/      jupytext-paired notebooks (see notebooks/AGENTS.md)
 scripts/        long-running studies; save results for notebooks to load
-data/           local data, gitignored except data/README.md
+data/           source data; generated files (cache, renders) are gitignored
 docs/           design/, plans/, decisions.md
 ```
 

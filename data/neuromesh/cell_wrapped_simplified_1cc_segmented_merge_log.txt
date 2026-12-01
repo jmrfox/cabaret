@@ -1,0 +1,12 @@
+# neuromesh-merge v1
+segments_before 91
+segments_after 91
+soma_id 2
+spine_sdf_threshold 0.030455
+min_faces 30
+min_spine_faces 10
+bridge_max_faces 250
+spine_sdf_percentile 80
+merge_count 0
+
+# source target rule
