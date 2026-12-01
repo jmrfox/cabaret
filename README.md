@@ -4,6 +4,27 @@
 neurons from 3D reconstructions.
 Distribution name: `cabaret-neuro` (import as `cabaret`).
 
+## Install
+
+Requires Python 3.12 or newer. Install from GitHub with
+[uv](https://docs.astral.sh/uv/):
+
+```bash
+uv pip install "cabaret-neuro @ git+https://github.com/jmrfox/cabaret.git"
+```
+
+or with pip:
+
+```bash
+pip install "cabaret-neuro @ git+https://github.com/jmrfox/cabaret.git"
+```
+
+Check that it works:
+
+```bash
+python -c "import cabaret; print(cabaret.__version__)"
+```
+
 ## Development
 
 Requires [uv](https://docs.astral.sh/uv/).
