@@ -3,7 +3,7 @@ name = "cabaret-neuro"  # PyPI name; the import name is `cabaret`
 version = "0.1.0"
 description = "Cable Approximation by REsistor Trees: reduced cable models from 3D reconstructions"
 readme = "README.md"
-authors = [{ name = "Jordan M. R. Fox", email = "jfox@sdsu.edu" }]
+authors = [{ name = "Jordan M. R. Fox", email = "jordanmrfox@gmail.com" }]
 requires-python = ">=3.12"
 dependencies = [
     "biopython>=1.88",
