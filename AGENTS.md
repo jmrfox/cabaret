@@ -75,6 +75,22 @@ around library calls.
 - No hard-coded absolute paths. Take paths as arguments (`pathlib.Path`).
 - Private helpers start with `_`. Expose the public API in `cabaret/__init__.py`.
 
+## Math notation
+
+Use standard textbook notation everywhere: design docs, plans, docstrings,
+notebooks and slides.
+
+- Scalars: italic, upper or lower case, so physical quantities keep their usual
+  letters (`V`, `I`, `R`, `g_\mathrm{pas}`).
+- Vectors: bold lower case (`\mathbf{v}`, `\mathbf{w}_i`).
+- Matrices: bold upper case (`\mathbf{K}`, `\mathbf{L}`, `\mathbf{Z}`).
+- Entries are scalars: `v_i`, `K_{ij}`, `Z_{ij}`.
+- Descriptive subscripts and superscripts are upright (`c_\mathrm{m}`,
+  `r_\mathrm{L}`, `\mathbf{Z}^\mathrm{c}`); index subscripts are italic (`V_i`).
+- The imaginary unit is upright: `\mathrm{i}\omega`.
+- One meaning per symbol within a document. In plain text where bold is
+  unavailable, say "the vector v" or "the matrix K" on first use.
+
 ## Testing
 
 Testing is deliberately light during development. You decide when a test is
