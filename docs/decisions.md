@@ -2,6 +2,12 @@
 
 A short log of design choices, new dependencies and changes of direction. Newest first.
 
+## 2026-12-01: Declare direct dependencies
+**Context:** `networkx`, `pandas`, `jax` and `cycler` were imported by the package, and
+Pillow by a script, but came in only through other packages.
+**Decision:** Declare the first four as dependencies and Pillow as a dev dependency.
+Nothing new is installed.
+
 ## 2026-11-30: Location-free cable comparison; inside-out surfaces are flipped (plan 014)
 **Context:** Comparing toric_spines_sim's MASCAF cables with the FEM. Synapse
 ports brought in placement error and a placeholder patch size. Meshing five
