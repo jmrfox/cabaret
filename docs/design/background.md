@@ -66,7 +66,7 @@ network").
 
 ## What MASCAF taught us
 
-MASCAF (Fox, Fischer, DeBello, Peña 2026; `design/mascaf_revision.pdf`)
+MASCAF (Fox, Fischer, DeBello, Peña 2026; the PDF is not in the repo)
 skeletonizes the mesh by mean curvature flow and fits radii from mesh
 cross-sections ($r = \sqrt{A/\pi}$). It handles loops by breaking cycles and
 writing reconnection directives to the SWC header. Its validation is
@@ -78,8 +78,8 @@ target**.
 
 ## What the voxel study found
 
-The voxel study ("BF", `design/BF - Voxel-based compartmental models of toric
-spines methods and validation.pdf`) built voxel finite-volume models and
+The voxel study ("BF", voxel-based compartmental models of toric spines; the
+PDF is not in the repo) built voxel finite-volume models and
 validated them against analytic solutions and tetrahedral FEM (scikit-fem,
 P1, TetGen). Relevant findings:
 

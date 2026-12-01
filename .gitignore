@@ -20,6 +20,9 @@ htmlcov/
 data/*
 !data/README.md
 
+# Private reference PDFs: local only
+/design/*.pdf
+
 # OS / editor
 .DS_Store
 Thumbs.db
