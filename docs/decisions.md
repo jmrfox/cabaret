@@ -2,6 +2,51 @@
 
 A short log of design choices, new dependencies and changes of direction. Newest first.
 
+## 2026-12-18: Whole-cell SWC from the Python neuromesh partition (plan 014)
+**Context:** The user approved a plan (D-2 of the neuromesh Session) to
+partition `cell.obj` with the Python neuromesh, guided by the labelled
+synapse points, fit a cabaret model to each part and stitch the fits into
+one SWC for the whole cell. cabaret read only the old neuromesh-cgal
+output (`.seg`, plan 013).
+**Decision:** The choices that affect cabaret:
+1. **Where the work lives:** in cabaret, following plan 012 (C fit, D
+   export, E assembly). neuromesh stays a partitioner and needs no
+   changes. Plan 014 adds the reader (`cabaret.neuromesh.load_neuromesh`),
+   which plugs into the existing `part_graph`, `Partition`,
+   `component_surface` and `cap_attachments` instead of a parallel API.
+   The `.seg` path is unchanged. Rejected: a new glue package, or fitting
+   inside neuromesh (both would duplicate cabaret's FEM and fitting).
+2. **Thin slice first:** soma, one dendrite and its spines, end to end to
+   one stitched SWC, checked with plan 012's exact test; then all parts.
+3. **Attachment = cap electrode:** one equipotential electrode per
+   junction cap. Each part's tree is rooted at the cap toward its parent
+   (`ComponentSurface.root`), and stitching joins a child's root node to
+   the parent's matching cap node at the junction point. Rejected: a
+   nearest-node geometric join.
+4. **SWC option (b) plus a sidecar** (open question 7): each fitted edge
+   gets an effective radius and length matching both κ and membrane area,
+   nodes at compartment centroids; a `.json`/`.npz` sidecar per part holds
+   the exact values. The stitched SWC is a tree.
+5. **Contacts** (neuromesh junctions outside the attachment tree) are
+   written as MASCAF-style cycle-break lines in the SWC header and in the
+   sidecar, so a simulator can add them back. Rejected: dropping them.
+6. **Soma both ways** (one compartment with access resistances, and a
+   tree; keep the better, as plan 012 C says). **Spines without points**
+   (`spine NP<n>`) are fitted like the others, with their junction port
+   plus coverage sites; the synapse-site sampler (012 B) stays out of
+   scope.
+
+**Units:** neuromesh writes the input's units (pixels for the owl data).
+`load_neuromesh` requires `scale` (µm per unit) as a keyword with no
+default, so pixels and µm can't mix silently; cabaret's 0.005 µm per pixel
+is kept. neuromesh's point reader assumes 5.03 nm per pixel, a 0.6 %
+difference in length that is open until the user confirms the pixel size.
+**Junction normals** in a neuromesh part graph point from parent into child
+(neuromesh's convention), unlike the lower-to-higher part convention of the
+`.seg` graph; each edge records `parent` and `child`.
+(The 2026-11-30 entry below names a "plan 014" that was never committed;
+this plan takes the number.)
+
 ## 2026-12-01: Declare direct dependencies
 **Context:** `networkx`, `pandas`, `jax` and `cycler` were imported by the package, and
 Pillow by a script, but came in only through other packages.
