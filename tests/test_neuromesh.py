@@ -44,9 +44,10 @@ def test_scale_converts_every_unit(run):
     np.testing.assert_allclose(px.junctions[2].point, run.junctions[2].point * s)
     np.testing.assert_allclose(px.parts[0].volume, run.parts[0].volume * s**3)
     np.testing.assert_allclose(px.points[0]["position"], run.points[0]["position"] * s)
-    np.testing.assert_allclose(
-        px.points[0]["distance_nm"], 1e3 * px.points[0]["distance"]
-    )
+    # distance_nm follows the scale given, not neuromesh's own pixel size
+    # (neuromesh wrote 0.4 nm for this point; at scale 1 it is 0.08 µm).
+    np.testing.assert_allclose(run.points[0]["distance_nm"], 80.0)
+    np.testing.assert_allclose(px.points[0]["distance_nm"], 80.0 * s)
 
 
 def test_component_surfaces_close(run):

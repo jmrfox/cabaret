@@ -25,6 +25,7 @@ import numpy as np
 
 import cabaret as cb
 from cabaret import graft, ports, toric
+from cabaret.tet import stored_key
 
 SCALE = 0.00503  # µm per pixel
 MEMBRANE = cb.Passive(r_L=100.0, c_m=1.0, g_pas=2.63e-4)  # as in notebooks 03–04
@@ -106,14 +107,19 @@ def main(data_dir: Path, out: Path) -> None:
         print(f"[{time.perf_counter() - t0:7.0f} s] {msg}", flush=True)
 
     parts = graft.load_parts(data_dir / "neuromesh/parts", scale=SCALE)
+    coarse_cache = data_dir / "cache/TS1_e0.2_env0.005.npz"
     refined_cache = data_dir / "cache/TS1_e0.2_env0.005_refined.npz"
     labels = [*EDGES, REFINED]
     rows, saved = [], {}
     for label in labels:
         if label == REFINED:
-            if not refined_cache.exists():
-                coarse = toric.load_toric_spine("TS1", data_dir, parts, scale=SCALE)
-                coarse.tets.refined().save(refined_cache)
+            # The 0.2 µm mesh was just built or checked against its key
+            # (surface in µm and settings), so the refined mesh is current
+            # only if it was refined from that same mesh.
+            key = stored_key(coarse_cache) + ":refined"
+            if not refined_cache.exists() or stored_key(refined_cache) != key:
+                coarse = cb.TetMesh.load(coarse_cache)
+                coarse.refined().save(refined_cache, key=key)
             tets = cb.TetMesh.load(refined_cache)
             ts = toric.load_toric_spine("TS1", data_dir, parts, scale=SCALE, tets=tets)
         else:

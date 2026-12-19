@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import trimesh
 
-from cabaret.tet import TetMesh, _cache_key, _stored_key, tetrahedralize_cached
+from cabaret.tet import TetMesh, _cache_key, stored_key, tetrahedralize_cached
 
 
 def test_collapsed_cached_mesh_is_rejected(tmp_path):
@@ -31,4 +31,4 @@ def test_cache_is_keyed_on_scale(tmp_path):
     # Rebuilt at the new size: volume up by 1.006³ ≈ 1.018, not reused.
     ratio = rebuilt.volumes().sum() / first.volumes().sum()
     np.testing.assert_allclose(ratio, 1.006**3, rtol=3e-3)
-    assert _stored_key(cache) == _cache_key(scaled, 0.5, None, True, False)
+    assert stored_key(cache) == _cache_key(scaled, 0.5, None, True, False)

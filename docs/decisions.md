@@ -21,7 +21,10 @@ keyed by file name only, and its 10 % volume check would not catch a
 1.8 % change, so `tetrahedralize_cached` now stores a hash of the surface
 as given (in µm, so it covers the scale) and of the meshing settings
 with each mesh, and rebuilds when they differ. Meshes cached before this
-have no hash and are rebuilt.
+have no hash and are rebuilt. The refined mesh of
+`scripts/ts1_mesh_convergence.py`, saved outside `tetrahedralize_cached`,
+carries the key of the mesh it was refined from plus `:refined`, and is
+rebuilt in the same way.
 
 ## 2026-12-18: Whole-cell SWC from the Python neuromesh partition (plan 014)
 **Context:** The user approved a plan (D-2 of the neuromesh Session) to

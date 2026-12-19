@@ -246,8 +246,21 @@ def _cache_key(
     return h.hexdigest()
 
 
-def _stored_key(path: Path) -> str:
-    with np.load(path) as f:
+def stored_key(path: Path) -> str:
+    """Return the key saved with a mesh file, or ``""`` if it has none.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        A file written by :meth:`TetMesh.save`.
+
+    Returns
+    -------
+    str
+        For meshes saved by :func:`tetrahedralize_cached`, a hash of the
+        surface (in µm) and the meshing settings it was made from.
+    """
+    with np.load(Path(path)) as f:
         return str(f["key"]) if "key" in f.files else ""
 
 
@@ -288,7 +301,7 @@ def tetrahedralize_cached(
     """
     cache = Path(cache)
     key = _cache_key(mesh, edge_length, envelope, optimize, coarsen)
-    if cache.exists() and _stored_key(cache) == key:
+    if cache.exists() and stored_key(cache) == key:
         tm = TetMesh.load(cache)
         report = _fidelity(mesh, tm)
         _check_volume(report, f"cached mesh {cache}")
