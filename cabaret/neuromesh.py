@@ -22,7 +22,7 @@ folder per run:
 
 Everything neuromesh writes is in the input mesh's units. For the owl data
 that is **pixels**, so :func:`load_neuromesh` takes the conversion to µm
-as a required argument (0.005 µm per pixel, see ``data/README.md``) and
+as a required argument (0.00503 µm per pixel, see ``data/README.md``) and
 converts every length, area and volume once, on reading.
 
 The result plugs into the part-graph tools of :mod:`cabaret.segmentation`:
@@ -174,10 +174,14 @@ class NeuromeshParts:
         Volume of the partitioned input surface.
     points : list of dict or None
         ``points.json`` records, with ``position`` (µm), ``distance`` and
-        ``distance_to_section`` (µm) converted; None if the run had no
-        points.
+        ``distance_to_section`` (µm) converted, and ``distance_nm``
+        recomputed from the converted ``distance`` (neuromesh writes it with
+        its own pixel size); None if the run had no points.
     source : pathlib.Path or None
         Folder read.
+    log : dict of str to str
+        neuromesh's options from ``partition_log.txt`` (``option`` lines),
+        as written: strings, with lengths in **file units**, not µm.
     """
 
     parts: list[NeuromeshPart]
@@ -217,7 +221,7 @@ def load_neuromesh(directory: Path, *, scale: float) -> NeuromeshParts:
         ``junctions.json``, ``parts/``, optionally ``points.json``).
     scale : float
         µm per file unit. Required, so that pixels and µm are never mixed
-        silently: 0.005 for the owl data (5 nm SBEM pixels, see
+        silently: 0.00503 for the owl data (5.03 nm SBEM pixels, see
         ``data/README.md``), 1.0 for meshes already in µm.
 
     Returns
@@ -234,7 +238,7 @@ def load_neuromesh(directory: Path, *, scale: float) -> NeuromeshParts:
 
     Examples
     --------
-    >>> run = load_neuromesh(Path("out"), scale=0.005)  # doctest: +SKIP
+    >>> run = load_neuromesh(Path("out"), scale=0.00503)  # doctest: +SKIP
     >>> g = segmentation.part_graph(run)  # doctest: +SKIP
     """
     directory = Path(directory)
@@ -279,8 +283,10 @@ def load_neuromesh(directory: Path, *, scale: float) -> NeuromeshParts:
             for c in r["caps"]
         }
         for j, (start, count) in caps.items():
-            if start < 0 or start + count > len(mesh.faces) or j >= len(junctions):
-                raise ValueError(f"part {k}: cap of junction {j} lies outside the part")
+            if start < int(r["faces"]) or start + count > len(mesh.faces):
+                raise ValueError(f"part {k}: cap of junction {j} lies outside its caps")
+            if j >= len(junctions) or k not in junctions[j].parts:
+                raise ValueError(f"part {k}: cap names junction {j}, which is not its")
         parts.append(
             NeuromeshPart(
                 id=k,
@@ -305,6 +311,8 @@ def load_neuromesh(directory: Path, *, scale: float) -> NeuromeshParts:
             for key in ("distance", "distance_to_section"):
                 if p.get(key) is not None:
                     p[key] = float(p[key]) * scale
+            if p.get("distance") is not None:
+                p["distance_nm"] = 1000.0 * p["distance"]
     log = {}
     lfile = directory / "partition_log.txt"
     if lfile.exists():
@@ -406,13 +414,21 @@ def _component_surface(run: NeuromeshParts, partition, c: int):
     cap_faces = [np.flatnonzero(tag == j) for j in junctions]
     caps = [mesh.submesh([f], append=True) for f in cap_faces]
     neighbors = []
-    root = None
+    entering = []
     for k, j in enumerate(junctions):
         jj = run.junctions[j]
         other = jj.child if jj.parent in inside else jj.parent
         neighbors.append(int(comp[other]))
         if jj.kind == "attachment" and jj.child in inside:
-            root = k
+            entering.append(k)
+    if len(entering) > 1:
+        raise ValueError(
+            f"component {c} (parts {own.tolist()}) is entered by "
+            f"{len(entering)} attachments (junctions "
+            f"{[junctions[k] for k in entering]}); a component must be "
+            "connected through attachments only (see segmentation.links)"
+        )
+    root = entering[0] if entering else None
     return ComponentSurface(
         mesh=mesh,
         caps=caps,

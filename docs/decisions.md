@@ -2,6 +2,24 @@
 
 A short log of design choices, new dependencies and changes of direction. Newest first.
 
+## 2026-12-18: Pixel size is 5.03 nm (D-5)
+**Context:** cabaret converted the owl data with 5 nm per pixel
+(0.005 µm), while the Python neuromesh's point reader uses 5.03 nm. The
+published imaging resolution is 5 nm × 5 nm × 70 nm.
+**Decision:** The user settled the mesh's pixel size at **5.03 nm
+(0.00503 µm per pixel)**, matching neuromesh. cabaret uses it for
+`cell.obj`, the neuromesh outputs and the `TS*` spine files, which share
+one pixel coordinate frame (`data/README.md`): giving them different
+scales would misplace a spine relative to the cell by about 0.36 µm at
+60 µm from the origin. The change is 0.6 % in length, 1.2 % in area and
+1.8 % in volume. MASCAF's plotting code defaults to 5 nm per pixel for
+the same spines; that is a default, not a measurement, and is left to
+MASCAF. Past plans (003, 008, 011) keep the numbers they recorded at
+0.005. Saved notebook outputs and cached tetrahedral meshes in
+`data/cache/` were made at 0.005: rerun the notebooks and delete the
+cache (it is keyed by file name only, and its 10 % volume check does not
+catch a 1.8 % change).
+
 ## 2026-12-18: Whole-cell SWC from the Python neuromesh partition (plan 014)
 **Context:** The user approved a plan (D-2 of the neuromesh Session) to
 partition `cell.obj` with the Python neuromesh, guided by the labelled
@@ -38,12 +56,22 @@ output (`.seg`, plan 013).
 
 **Units:** neuromesh writes the input's units (pixels for the owl data).
 `load_neuromesh` requires `scale` (µm per unit) as a keyword with no
-default, so pixels and µm can't mix silently; cabaret's 0.005 µm per pixel
-is kept. neuromesh's point reader assumes 5.03 nm per pixel, a 0.6 %
-difference in length that is open until the user confirms the pixel size.
+default, so pixels and µm can't mix silently. (The pixel size itself was
+settled later the same day; see the entry above.)
 **Junction normals** in a neuromesh part graph point from parent into child
 (neuromesh's convention), unlike the lower-to-higher part convention of the
 `.seg` graph; each edge records `parent` and `child`.
+**Components hang from one attachment** (from choices 3 and 5): in a
+neuromesh part graph, a component must be connected through attachment
+junctions only, and a contact never justifies merging two parts
+(`segmentation.links`, used by `check_partition` and `merge_by_area`).
+A component is then one connected piece of the attachment tree, entered
+by exactly one attachment, so it has one parent and one root cap, the
+stitched SWC stays a tree, and every contact stays a cycle-break line.
+`component_surface` raises if a hand-made partition breaks this. Rejected:
+treating contacts as adjacency, as for `.seg` graphs. On the real cell a
+spine–spine contact then put two attachment branches into one component
+at a 200 µm² budget, and the root cap was chosen silently (PR #1 review).
 (The 2026-11-30 entry below names a "plan 014" that was never committed;
 this plan takes the number.)
 

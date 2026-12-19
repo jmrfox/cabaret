@@ -130,6 +130,9 @@ groups on TS1 only (10 axons: 8, 4, 4, 2, 2, 1, 1, 1, 1, 1), Sanculi et al.
 - [ ] `build_reference` with several attachments per component (already
       takes a list) and a per-component edge length chosen from the thinnest
       structure (SDF), cached as now.
+- [ ] Very small interface caps (down to 0.0006 µm² in the Python
+      neuromesh run, plan 014) may get no FEM nodes in `cap_attachments`:
+      check for empty electrodes, or treat tiny caps explicitly.
 - [ ] Ports = interface electrodes + sites. Dendrites get coverage sites
       (`sample_uniform`, K chosen by a port-basis convergence check).
 - [ ] **Soma both ways, compared:** BF's one compartment + access

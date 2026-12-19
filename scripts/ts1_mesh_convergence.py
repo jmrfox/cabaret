@@ -26,7 +26,7 @@ import numpy as np
 import cabaret as cb
 from cabaret import graft, ports, toric
 
-SCALE = 0.005  # µm per pixel
+SCALE = 0.00503  # µm per pixel
 MEMBRANE = cb.Passive(r_L=100.0, c_m=1.0, g_pas=2.63e-4)  # as in notebooks 03–04
 FREQS = [0.0]  # Hz; 100 Hz and 1 kHz gave the same clamped errors (plan 008)
 EDGES = {"0.2": 0.2, "0.1": 0.1, "0.05": 0.05}  # fTetWild target edge, µm

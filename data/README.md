@@ -5,8 +5,9 @@ Source data. Generated files (`cache/`, `renders/`, `*.vtu`) are gitignored.
 Record where each dataset came from (URL, version, date fetched) below so it can be re-obtained.
 
 **Coordinates:** all meshes and point files share one **pixel** coordinate
-frame. Convert to µm with **0.005 µm per pixel** (5 nm SBEM pixels), e.g.
-`load_mesh(path, scale=0.005)`.
+frame. Convert to µm with **0.00503 µm per pixel** (5.03 nm SBEM pixels,
+confirmed by the user on 2026-12-18; before that cabaret used 0.005), e.g.
+`load_mesh(path, scale=0.00503)`.
 
 | File / folder | Source | Notes |
 |---|---|---|

@@ -15,7 +15,7 @@ Usage (from the repository root)::
 
     uv run python scripts/spin_meshes.py data/TS*.obj --out-dir data/renders
 
-Meshes in this repository are in pixels; ``--scale`` (default 0.005 µm per
+Meshes in this repository are in pixels; ``--scale`` (default 0.00503 µm per
 pixel) converts them to µm for the printed numbers.
 """
 
@@ -189,7 +189,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("meshes", nargs="+", type=Path, help="surface mesh files")
     parser.add_argument("--out-dir", type=Path, default=Path("data/renders"))
-    parser.add_argument("--scale", type=float, default=0.005, help="µm per file unit")
+    parser.add_argument("--scale", type=float, default=0.00503, help="µm per file unit")
     parser.add_argument("--frames", type=int, default=48, help="frames per turn")
     parser.add_argument("--size", type=int, default=400, help="image size, pixels")
     parser.add_argument("--fps", type=float, default=12.0)

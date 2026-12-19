@@ -3,7 +3,7 @@
 The TS dataset (``data/``) has, per spine ``<name>`` (e.g. ``TS1``):
 
 - ``<name>.obj``: the spine surface, traced separately from the cell, in
-  0.005 µm pixels;
+  0.00503 µm pixels;
 - ``<name>_neckpoint.txt``: one point per neck, where the spine joins the
   cell;
 - ``<name>_AZ.txt``: active-zone (synapse) positions, if any;
@@ -25,7 +25,7 @@ from cabaret.reference import ReferenceModel, build_reference
 from cabaret.sites import PLACEHOLDER_PSD_AREA
 from cabaret.tet import TetMesh
 
-SCALE = 0.005  # µm per pixel of the TS data files
+SCALE = 0.00503  # µm per pixel of the TS data files
 
 
 def load_toric_spine(

@@ -44,6 +44,9 @@ def test_scale_converts_every_unit(run):
     np.testing.assert_allclose(px.junctions[2].point, run.junctions[2].point * s)
     np.testing.assert_allclose(px.parts[0].volume, run.parts[0].volume * s**3)
     np.testing.assert_allclose(px.points[0]["position"], run.points[0]["position"] * s)
+    np.testing.assert_allclose(
+        px.points[0]["distance_nm"], 1e3 * px.points[0]["distance"]
+    )
 
 
 def test_component_surfaces_close(run):
@@ -78,3 +81,25 @@ def test_component_surfaces_close(run):
     whole = sg.component_surface(run, sg.merge_by_area(g, 1e9, keep=()), 0)
     assert whole.mesh.is_watertight and not whole.caps
     np.testing.assert_allclose(whole.mesh.volume, run.input_volume, rtol=1e-6)
+
+
+def test_contacts_never_join_components(run):
+    """A component must hang from one attachment, so it has one root cap."""
+    g = sg.part_graph(run)
+    spines = [p for p, d in g.nodes(data=True) if d["kind"] == "spine"]
+    assert len(spines) == 2
+    (j_a, j_b) = (
+        j.id for j in run.junctions if j.kind == "attachment" and j.child in spines
+    )
+    # The two spines hang from different attachments. A contact between them
+    # (as between two touching spine heads) must not let them merge.
+    g.add_edge(*spines, kind="contact", parent=spines[0], child=spines[1])
+    merged = sg.merge_by_area(g, 1e9, keep=("soma", "dendrite"))
+    assert merged.component[spines[0]] != merged.component[spines[1]]
+    both = np.arange(run.n_parts)
+    both[spines[1]] = spines[0]
+    with pytest.raises(ValueError, match="not connected"):
+        sg.check_partition(g, sg.Partition(both))
+    # component_surface refuses such a component rather than pick a root.
+    with pytest.raises(ValueError, match=f"junctions \\[{j_a}, {j_b}\\]"):
+        sg.component_surface(run, sg.Partition(both), spines[0])

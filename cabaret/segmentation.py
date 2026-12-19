@@ -111,7 +111,7 @@ def load_segmentation(directory: Path, scale: float = 1.0) -> Segmentation:
         face), ``*.sdf`` (SDF per face) and optionally
         ``*_segmented_merge_log.txt`` (settings, including ``soma_id``).
     scale : float
-        Factor converting file units to µm (0.005 for the owl data).
+        Factor converting file units to µm (0.00503 for the owl data).
 
     Returns
     -------
@@ -434,11 +434,50 @@ def _relabel(groups: NDArray[np.int64]) -> NDArray[np.int64]:
     return order[np.unique(groups, return_inverse=True)[1]]
 
 
+def links(graph: nx.MultiGraph) -> nx.MultiGraph:
+    """Return the graph of edges that may hold a component together.
+
+    For a neuromesh part graph (``graph.graph["source"] == "neuromesh"``)
+    these are the attachments only: a contact never joins two parts into one
+    component. Each component is then a connected piece of the attachment
+    tree, entered by exactly one attachment (none for the soma's), so it has
+    one parent and one root cap, and the component-level model stays a tree
+    with contacts as extra cycle-break edges (decisions.md, 2026-12-18). For
+    other part graphs every interface counts.
+
+    Parameters
+    ----------
+    graph : networkx.MultiGraph
+        A part graph.
+
+    Returns
+    -------
+    networkx.MultiGraph
+        ``graph`` itself, or a copy holding all its nodes and only its
+        attachment edges.
+    """
+    if graph.graph.get("source") != "neuromesh":
+        return graph
+    h = nx.MultiGraph(**graph.graph)
+    h.add_nodes_from(graph.nodes(data=True))
+    h.add_edges_from(
+        (a, b, k, d)
+        for a, b, k, d in graph.edges(keys=True, data=True)
+        if d.get("kind") == "attachment"
+    )
+    return h
+
+
 def check_partition(graph: nx.MultiGraph, partition: Partition) -> None:
-    """Raise ``ValueError`` if a component is not connected in ``graph``."""
+    """Raise ``ValueError`` if a component is not connected in ``graph``.
+
+    Connected means through :func:`links`: for a neuromesh part graph,
+    through attachments only.
+    """
+    g = links(graph)
     for c in range(partition.n_components):
         parts = partition.parts(c).tolist()
-        if not parts or not nx.is_connected(graph.subgraph(parts)):
+        if not parts or not nx.is_connected(g.subgraph(parts)):
             raise ValueError(f"component {c} is not connected: parts {parts}")
 
 
@@ -485,7 +524,8 @@ def merge_by_area(
     Repeatedly takes the smallest component that can still grow and merges
     it into its smallest neighbour, if their combined membrane stays within
     ``max_area``. Components containing a part of a kind in ``keep`` are
-    never merged.
+    never merged. Neighbours are taken through :func:`links`, so in a
+    neuromesh part graph a contact never makes two components neighbours.
 
     Parameters
     ----------
@@ -505,6 +545,7 @@ def merge_by_area(
     area = np.array([labelled.nodes[p]["area"] for p in range(len(comp))])
     kinds = [labelled.nodes[p]["kind"] for p in range(len(comp))]
     fixed = {comp[p] for p in range(len(comp)) if kinds[p] in keep}
+    adjacent = links(labelled)
     while True:
         sizes = Counter()
         for p, c in enumerate(comp):
@@ -516,7 +557,7 @@ def merge_by_area(
             nbrs = {
                 comp[q]
                 for p in np.flatnonzero(comp == c)
-                for q in labelled[p]
+                for q in adjacent[p]
                 if comp[q] != c and comp[q] not in fixed
             }
             fits = [n for n in nbrs if sizes[c] + sizes[n] <= max_area]
@@ -598,6 +639,13 @@ def component_surface(
     -------
     ComponentSurface
         Membrane faces first, then the caps.
+
+    Raises
+    ------
+    ValueError
+        For a neuromesh run, if more than one attachment enters the
+        component (it is not one connected piece of the attachment tree,
+        see :func:`links`), since its root cap would be ambiguous.
     """
     if not isinstance(seg, Segmentation):
         from cabaret.neuromesh import _component_surface
