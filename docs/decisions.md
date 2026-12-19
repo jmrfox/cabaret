@@ -15,10 +15,13 @@ scales would misplace a spine relative to the cell by about 0.36 µm at
 1.8 % in volume. MASCAF's plotting code defaults to 5 nm per pixel for
 the same spines; that is a default, not a measurement, and is left to
 MASCAF. Past plans (003, 008, 011) keep the numbers they recorded at
-0.005. Saved notebook outputs and cached tetrahedral meshes in
-`data/cache/` were made at 0.005: rerun the notebooks and delete the
-cache (it is keyed by file name only, and its 10 % volume check does not
-catch a 1.8 % change).
+0.005. The results saved inside the notebooks were made at 0.005 and
+are stale until the notebooks are rerun. The tetrahedral mesh cache was
+keyed by file name only, and its 10 % volume check would not catch a
+1.8 % change, so `tetrahedralize_cached` now stores a hash of the surface
+as given (in µm, so it covers the scale) and of the meshing settings
+with each mesh, and rebuilds when they differ. Meshes cached before this
+have no hash and are rebuilt.
 
 ## 2026-12-18: Whole-cell SWC from the Python neuromesh partition (plan 014)
 **Context:** The user approved a plan (D-2 of the neuromesh Session) to

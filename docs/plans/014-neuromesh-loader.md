@@ -81,8 +81,10 @@ This is step 2 of the whole-cell SWC plan (decisions.md, 2026-12-18).
 - **Pixel size:** settled at 5.03 nm (0.00503 µm), the value neuromesh's
   point reader also uses (`DEFAULT_PIXEL_NM`). cabaret used 5 nm before;
   the change is 0.6 % in length, 1.2 % in area and 1.8 % in volume.
-  Saved notebook outputs and cached tetrahedral meshes (`data/cache/`) were
-  made at 0.005 and are stale until rerun or deleted.
+  The results saved inside the notebooks were made at 0.005 and are stale
+  until the notebooks are rerun. The tetrahedral mesh cache now stores a
+  hash of the surface (in µm) and the meshing settings with each mesh and
+  rebuilds on a mismatch, so it can't reuse a mesh made at another scale.
 - **Known risk for milestone C: very small caps.** Cap areas go down to
   0.0006 µm² (equivalent radius about 0.014 µm), below `cap_attachments`'
   0.02 µm tolerance and probably below the tetrahedral mesh's resolution.
@@ -94,30 +96,45 @@ This is step 2 of the whole-cell SWC plan (decisions.md, 2026-12-18).
 - **neuromesh's part `area` includes the caps.** `parts.json` gives the area
   of each closed part mesh. The part graph's node `area` is the membrane
   only (`NeuromeshPart.membrane_area`); on the real run the membrane areas
-  add up to 4,889 µm², exactly the area of `cell.obj`, against 5,329 µm²
-  from `parts.json` (at 0.00503 µm per pixel).
-- **Real run (2026-12-18).** neuromesh main at 34e3510,
-  `neuromesh-partition --input data/cell.obj --points
-  Cell_All_AZ_synapse_points.csv --fov-box auto`, 9 min 48 s, all
+  add up to 4,889 µm², exactly the area of `cell.obj`, against 5,306 µm²
+  from `parts.json` (at 0.00503 µm per pixel, neuromesh d7218d4).
+- **Real run (2026-12-18, final).** neuromesh main at **d7218d4** (after
+  its PR #8, which cuts a spine at its neck and gives a flat base plate
+  back to the parent), `neuromesh-partition --input data/cell.obj --points
+  Cell_All_AZ_synapse_points.csv --fov-box auto`, 6 min 13 s, all
   neuromesh checks pass. Output kept outside the repository (Pane scratch).
-  Loaded with `scale=0.00503` in about 3 s (rerun after the review round):
+  Loaded with `scale=0.00503` in about 2 s:
   - 112 parts: 1 soma, 7 dendrites, 104 spines (22 without points,
     `spine NP<n>`; 4 made from tunnels, `spine H<n>`);
-  - 152 junctions: 111 attachments forming a tree rooted at the soma
-    (part 0), and 41 contacts (24 dendrite–spine, 16 soma–spine, 1
+  - 151 junctions: 111 attachments forming a tree rooted at the soma
+    (part 0), and 40 contacts (24 dendrite–spine, 15 soma–spine, 1
     spine–spine);
   - every cap is in both of its parts' OBJs, the two copies are the same
     triangles with one boundary loop, cap areas match `junctions.json`
     to 9e-14 (relative), and cap normals match the junction normals;
     cap areas run from 0.0006 to 48 µm² (median 0.12 µm²);
   - all 112 part surfaces are watertight and their volumes add up to the
-    input volume (6,120 µm³) to 1e-9; 111 have a root cap. `per_unit`
+    input volume (6,120 µm³) to 1e-9; the membrane areas add up to the
+    area of `cell.obj` (4,889 µm²); 111 parts have a root cap. `per_unit`
     gives 112 components.
   - `merge_by_area` at 100, 200 and 1,000 µm² gives 98, 91 and 38
     components. Every component surface is watertight, every component
     but the soma's has exactly one root cap, and the component graph is a
-    tree of attachments plus 40, 35 and 16 contacts. Before the review
+    tree of attachments plus 39, 34 and 15 contacts. Before the review
     round (and at 0.005 µm per pixel), a contact between spines let
     `merge_by_area(200)` put two attachment branches into one component
     (90 components, one with two entering attachments and a silently
     chosen root).
+- **Against the earlier run (neuromesh 34e3510, same scale).** Same 112
+  parts with the same ids and section names. Two spines changed, and the
+  soma took what they lost (+18.78 µm²):
+  - `spine TS58` (part 18): membrane 32.35 → 13.71 µm², and its
+    attachment cap 11.32 → 0.076 µm². PR #8's base plate went back to the
+    soma, as intended.
+  - `spine H1` (part 108, a spine made from a tunnel in the soma, about
+    20 µm from TS58): membrane 0.44 → 0.31 µm². neuromesh moved 36 soma
+    triangles into it instead of 43, and its second link to the soma (a
+    contact, 0.37 µm²) is gone, so there is one contact fewer. Its
+    attachment cap went from 0.004 to 0.127 µm². This was not expected
+    from PR #8; it is probably a knock-on effect of the soma surface
+    changing, not checked further.

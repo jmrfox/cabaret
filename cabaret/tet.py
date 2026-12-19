@@ -1,5 +1,6 @@
 """Tetrahedral meshing of a closed surface."""
 
+import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -22,14 +23,19 @@ class TetMesh:
     points: NDArray[np.float64]
     tets: NDArray[np.int64]
 
-    def save(self, path: Path) -> None:
+    def save(self, path: Path, key: str = "") -> None:
         """Save to a compressed ``.npz`` file.
 
         Parameters
         ----------
         path : pathlib.Path
+        key : str
+            Stored with the mesh, to tell what it was made from (see
+            :func:`tetrahedralize_cached`).
         """
-        np.savez_compressed(Path(path), points=self.points, tets=self.tets)
+        np.savez_compressed(
+            Path(path), points=self.points, tets=self.tets, key=np.array(key)
+        )
 
     @classmethod
     def load(cls, path: Path) -> "TetMesh":
@@ -220,6 +226,31 @@ def _fidelity(mesh: trimesh.Trimesh, tm: TetMesh) -> FidelityReport:
     )
 
 
+def _cache_key(
+    mesh: trimesh.Trimesh,
+    edge_length: float,
+    envelope: float | None,
+    optimize: bool,
+    coarsen: bool,
+) -> str:
+    """Fingerprint of a meshing job: the surface as given, and the settings.
+
+    The surface is hashed in the units it is given in (µm), so a different
+    scale (e.g. 0.00503 instead of 0.005 µm per pixel) or any change to the
+    surface gives a different key.
+    """
+    h = hashlib.sha256()
+    h.update(np.ascontiguousarray(mesh.vertices, dtype=np.float64).tobytes())
+    h.update(np.ascontiguousarray(mesh.faces, dtype=np.int64).tobytes())
+    h.update(repr((float(edge_length), envelope, optimize, coarsen)).encode())
+    return h.hexdigest()
+
+
+def _stored_key(path: Path) -> str:
+    with np.load(path) as f:
+        return str(f["key"]) if "key" in f.files else ""
+
+
 def tetrahedralize_cached(
     mesh: trimesh.Trimesh,
     cache: Path,
@@ -230,15 +261,18 @@ def tetrahedralize_cached(
 ) -> tuple[TetMesh, FidelityReport]:
     """Like :func:`tetrahedralize`, but reuse a mesh saved at ``cache``.
 
-    The cache is not keyed on the parameters: delete the file after changing
-    ``edge_length`` or ``envelope``.
+    The saved mesh is reused only if it was made from the same surface, at
+    the same scale, with the same settings: a hash of the surface's vertices
+    (in µm) and faces and of ``edge_length``, ``envelope``, ``optimize`` and
+    ``coarsen`` is stored with it. Otherwise the mesh is rebuilt and the file
+    overwritten. Files saved before the key existed are rebuilt too.
 
     Parameters
     ----------
     mesh : trimesh.Trimesh
         Closed surface, in µm.
     cache : pathlib.Path
-        ``.npz`` file to read if it exists, otherwise to write.
+        ``.npz`` file to read if it exists and matches, otherwise to write.
     edge_length, envelope, optimize, coarsen
         See :func:`tetrahedralize`.
 
@@ -253,12 +287,13 @@ def tetrahedralize_cached(
         If the new or saved mesh's volume is off by more than 10%.
     """
     cache = Path(cache)
-    if cache.exists():
+    key = _cache_key(mesh, edge_length, envelope, optimize, coarsen)
+    if cache.exists() and _stored_key(cache) == key:
         tm = TetMesh.load(cache)
         report = _fidelity(mesh, tm)
         _check_volume(report, f"cached mesh {cache}")
         return tm, report
     tm, report = tetrahedralize(mesh, edge_length, envelope, optimize, coarsen)
     cache.parent.mkdir(parents=True, exist_ok=True)
-    tm.save(cache)
+    tm.save(cache, key=key)
     return tm, report
