@@ -1,0 +1,120 @@
+{
+  "input_volume": 666.4969466021731,
+  "parts": [
+    {
+      "id": 0,
+      "label": "soma",
+      "faces": 5257,
+      "volume": 524.3177629376399,
+      "area": 318.3755508181914,
+      "mean_sdf": 0.9690770741794003,
+      "section": "soma",
+      "has_points": true,
+      "file": "parts/part_000_soma.obj",
+      "caps": [
+        {
+          "junction": 0,
+          "first_face": 5257,
+          "face_count": 231
+        },
+        {
+          "junction": 1,
+          "first_face": 5488,
+          "face_count": 206
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "label": "dendrite",
+      "faces": 7963,
+      "volume": 69.84673735335957,
+      "area": 146.01494259933457,
+      "mean_sdf": 0.2324323064317857,
+      "section": "dendrite 1",
+      "has_points": true,
+      "file": "parts/part_001_dendrite.obj",
+      "caps": [
+        {
+          "junction": 0,
+          "first_face": 7963,
+          "face_count": 231
+        },
+        {
+          "junction": 2,
+          "first_face": 8194,
+          "face_count": 102
+        },
+        {
+          "junction": 3,
+          "first_face": 8296,
+          "face_count": 96
+        },
+        {
+          "junction": 4,
+          "first_face": 8392,
+          "face_count": 100
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "label": "dendrite",
+      "faces": 6464,
+      "volume": 70.53364370491546,
+      "area": 146.59580323351747,
+      "mean_sdf": 0.23687005493393457,
+      "section": "dendrite 2",
+      "has_points": true,
+      "file": "parts/part_002_dendrite.obj",
+      "caps": [
+        {
+          "junction": 1,
+          "first_face": 6464,
+          "face_count": 206
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "label": "spine",
+      "faces": 1464,
+      "volume": 0.8291974038025843,
+      "area": 5.204525301335105,
+      "mean_sdf": 0.04609108620570477,
+      "section": "spine TS1",
+      "has_points": true,
+      "file": "parts/part_003_spine.obj",
+      "caps": [
+        {
+          "junction": 2,
+          "first_face": 1464,
+          "face_count": 102
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "label": "spine",
+      "faces": 1728,
+      "volume": 0.9696052024556133,
+      "area": 6.5790686021599925,
+      "mean_sdf": 0.03930328062945705,
+      "section": "spine TS2",
+      "has_points": true,
+      "file": "parts/part_004_spine.obj",
+      "caps": [
+        {
+          "junction": 3,
+          "first_face": 1728,
+          "face_count": 96
+        },
+        {
+          "junction": 4,
+          "first_face": 1824,
+          "face_count": 100
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+ "points": [
+  {
+   "row": 2,
+   "object_name": "Synapses on Soma",
+   "section": "soma",
+   "position": [
+    0.0,
+    5.08,
+    0.0
+   ],
+   "distance": 0.08,
+   "distance_nm": 0.4,
+   "distance_to_section": 0.08,
+   "outside": true,
+   "used": true,
+   "unresolved": null,
+   "part": 0,
+   "part_label": "soma",
+   "part_section": "soma",
+   "agrees": true
+  },
+  {
+   "row": 3,
+   "object_name": "Synapses Dendrite 1",
+   "section": "dendrite 1",
+   "position": [
+    8.0,
+    0.0,
+    -1.08
+   ],
+   "distance": 0.08,
+   "distance_nm": 0.4,
+   "distance_to_section": 0.08,
+   "outside": true,
+   "used": true,
+   "unresolved": null,
+   "part": 1,
+   "part_label": "dendrite",
+   "part_section": "dendrite 1",
+   "agrees": true
+  },
+  {
+   "row": 4,
+   "object_name": "Synapses Dendrite 1",
+   "section": "dendrite 1",
+   "position": [
+    20.0,
+    0.0,
+    -1.08
+   ],
+   "distance": 0.08,
+   "distance_nm": 0.4,
+   "distance_to_section": 0.08,
+   "outside": true,
+   "used": true,
+   "unresolved": null,
+   "part": 1,
+   "part_label": "dendrite",
+   "part_section": "dendrite 1",
+   "agrees": true
+  },
+  {
+   "row": 5,
+   "object_name": "Synapses Dendrite 2",
+   "section": "dendrite 2",
+   "position": [
+    -8.0,
+    0.0,
+    1.08
+   ],
+   "distance": 0.08,
+   "distance_nm": 0.4,
+   "distance_to_section": 0.08,
+   "outside": true,
+   "used": true,
+   "unresolved": null,
+   "part": 2,
+   "part_label": "dendrite",
+   "part_section": "dendrite 2",
+   "agrees": true
+  },
+  {
+   "row": 6,
+   "object_name": "Synapses Dendrite 2",
+   "section": "dendrite 2",
+   "position": [
+    -18.0,
+    0.0,
+    1.08
+   ],
+   "distance": 0.08,
+   "distance_nm": 0.4,
+   "distance_to_section": 0.08,
+   "outside": true,
+   "used": true,
+   "unresolved": null,
+   "part": 2,
+   "part_label": "dendrite",
+   "part_section": "dendrite 2",
+   "agrees": true
+  },
+  {
+   "row": 7,
+   "object_name": "TS 1 Synapses",
+   "section": "spine TS1",
+   "position": [
+    11.0,
+    3.47,
+    0.0
+   ],
+   "distance": 0.08,
+   "distance_nm": 0.4,
+   "distance_to_section": 0.08,
+   "outside": true,
+   "used": true,
+   "unresolved": null,
+   "part": 3,
+   "part_label": "spine",
+   "part_section": "spine TS1",
+   "agrees": true
+  },
+  {
+   "row": 8,
+   "object_name": "TS 2 Synapses",
+   "section": "spine TS2",
+   "position": [
+    16.0,
+    0.0,
+    3.47
+   ],
+   "distance": 0.08,
+   "distance_nm": 0.4,
+   "distance_to_section": 0.08,
+   "outside": true,
+   "used": true,
+   "unresolved": null,
+   "part": 4,
+   "part_label": "spine",
+   "part_section": "spine TS2",
+   "agrees": true
+  }
+ ]
+}
