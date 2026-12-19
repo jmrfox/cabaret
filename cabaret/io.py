@@ -15,7 +15,7 @@ def load_mesh(path: Path, scale: float = 1.0) -> trimesh.Trimesh:
     path : pathlib.Path
         Any format trimesh reads (``.obj``, ``.ply``, ``.stl``, ``.off``, ...).
     scale : float
-        Factor that converts file units to µm (e.g. 0.005 for 5 nm pixels).
+        Factor that converts file units to µm (e.g. 0.00503 for 5.03 nm pixels).
 
     Returns
     -------
@@ -24,7 +24,7 @@ def load_mesh(path: Path, scale: float = 1.0) -> trimesh.Trimesh:
 
     Examples
     --------
-    >>> mesh = load_mesh(Path("data/TS1.obj"), scale=0.005)  # doctest: +SKIP
+    >>> mesh = load_mesh(Path("data/TS1.obj"), scale=0.00503)  # doctest: +SKIP
     """
     loaded = trimesh.load(Path(path), force="mesh", process=True)
     if scale != 1.0:

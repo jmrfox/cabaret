@@ -48,7 +48,7 @@ pv.set_jupyter_backend("static")  # 3D views as static images in the notebook
 #
 # | Name | Value | Meaning and source |
 # |---|---|---|
-# | `SCALE` | 0.005 µm/px | All data files are in 5 nm SBEM pixel coordinates |
+# | `SCALE` | 0.00503 µm/px | All data files are in SBEM pixel coordinates, 5.03 nm per pixel |
 # | `MEMBRANE` | r_L 100 Ω·cm, c_m 1 µF/cm², g_pas 2.63×10⁻⁴ S/cm² | High-conductance (in vivo) passive membrane, as in the earlier voxel study of this cell ("BF") |
 # | `PSD_AREA` | 0.05 µm² | **Placeholder** synapse patch area. PSD sizes were not measured in the EM data |
 # | `CONTACT_DISTANCE` | 0.2 µm | How close TS1's surface must come to the whole-cell mesh to count as attached. It allows for mismatch between the two tracings (AZ points sit 0.03–0.1 µm off TS1, neck points 0.1–0.45 µm off the cell) |
@@ -59,7 +59,7 @@ pv.set_jupyter_backend("static")  # 3D views as static images in the notebook
 # There is no parent placeholder: the spine is characterized on its own.
 
 # %%
-SCALE = 0.005  # µm per pixel
+SCALE = 0.00503  # µm per pixel
 MEMBRANE = cb.Passive(r_L=100.0, c_m=1.0, g_pas=2.63e-4)
 PSD_AREA = 0.05  # µm², placeholder
 CONTACT_DISTANCE, CONTACT_RADIUS = 0.2, 3.0  # µm

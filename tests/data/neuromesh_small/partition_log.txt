@@ -1,0 +1,118 @@
+# neuromesh-partition (python) v1
+input <mesh>
+input_faces 21386
+input_vertices 10693
+input_volume 666.4969466
+input_repaired 0 components_dropped 0 faces_dropped 0 holes_filled 0 inverted 0
+cut_mode plane
+option bridge_max_faces 250
+option check_caps True
+option clusters 3
+option cone_angle 2.0943951023931953
+option cut_mode plane
+option fov_box None
+option fov_margin 0.01
+option keep_largest False
+option label_rule structure
+option lam 0.22
+option leaf_stub_into_soma False
+option max_passes 64
+option max_smoothing_window 10
+option merge_dents True
+option min_faces 30
+option min_spine_faces 10
+option plane_band 2.0
+option point_beta 10.0
+option point_gamma 2.0
+option point_max_distance 50.0
+option point_pixel_nm 5.03
+option point_tie_distance 0.2
+option postprocess True
+option ray_engine auto
+option rays 25
+option repair False
+option seed 0
+option smoothing_window None
+option soma_id None
+option soma_rule thick_area
+option spine_max_area_fraction 0.025
+option spine_max_faces None
+option spine_max_length 1.5
+option spine_min_area_fraction 0.0002
+option spine_sdf_percentile 80.0
+option tunnels_to_spines True
+sdf_engine embree
+sdf_window 4
+sdf_missing 0
+sdf_raw_min 0.349362
+sdf_raw_max 6.89133
+segments 5
+gmm_means [0.1177, 0.4319, 0.9847]
+merged_segments 5
+merge_operations 0
+merge_rules {}
+soma_segment 0
+merge_spine_sdf_threshold 0.382852
+regularize_faces_moved 0
+regularize_pinches 0
+regularize_triple_fixes 0
+regularize_spines_relabelled_dendrite 0
+regularize_dendrites_relabelled_spine 0
+regularize_merges 0
+regularize_merge_rules {}
+spine_sdf_threshold 0.382852
+parts 5
+part_labels {'soma': 1, 'dendrite': 2, 'spine': 2}
+attachment_rule spine parent = the neighbour sharing the most boundary with it; attachment = the smallest loop to that neighbour (tie: lowest median SDF of the spine faces on the loop)
+label_rule structure
+spine_rule dendrite = part or protrusion with area > 0.025 of the surface, or length > 1.5 soma radii (7.41887), and the parts on its path to the soma; every other connected group of parts = one spine; spines under 0.0002 of the surface join their parent
+too_long_for_spine 0
+spine_merge_counts {}
+shape_parts {'soma': 1, 'dendrite': 2, 'spine': 2}
+points_source <points>
+points_total 7
+points_used 7
+points_outliers 0
+point_max_distance 50 (252 nm)
+point_distance_median 0.08 (0 nm)
+point_sections 5
+point_unannotated_spines 0
+point_seed_conflicts 0
+point_islands_moved 0
+point_tie_distance 0.2 (1 nm)
+point_resnapped []
+points_unresolved 0
+point_split_sections {}
+point_walk random walker, beta 10 gamma 2
+point_outliers_by_section {}
+point_section_parts {'soma': [0], 'dendrite 1': [1], 'dendrite 2': [2], 'spine TS1': [3], 'spine TS2': [4]}
+tunnels_to_spines moved 0 of 0 tunnel(s) in soma/dendrite parts into spines (0 new spine part(s))
+point_spines_without_points 0 of 2 spines
+mixed_part_rules {}
+tunnels_in_non_spine 0
+point_unresolved []
+points_agreeing 7 of 7 (7 on their nearest spot, 0 within the tie distance; 0 unresolved)
+junctions 5 plane 5 edge 0
+plane_fallbacks 0
+fan_caps 0
+cap_surface_hits 0
+time_load_s 0.30
+time_sdf_s 1.45
+time_segment_s 0.48
+time_merge_s 0.12
+time_points_s 0.54
+time_tunnels_s 0.22
+time_cut_s 0.72
+time_assemble_s 0.07
+time_mixed_s 0.21
+time_point_check_s 0.05
+time_checks_s 0.59
+checks PASS: R3 closed=True single_piece=True; R4 shared_caps=True; R5 records=True plane_X_on_cap=True; R6 volume_error=0.000e+00 ok=True; R7 attachment_tree=True (contacts 1); spines_separate=True no_tunnel_moved=True points_agree=True
+mixed_part_warnings 0 (possible mixed parts; not failures)
+
+# part label faces volume
+0 soma 5257 524.318
+1 dendrite 7963 69.8467
+2 dendrite 6464 70.5336
+3 spine 1464 0.829197
+4 spine 1728 0.969605

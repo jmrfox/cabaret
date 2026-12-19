@@ -16,13 +16,21 @@ whole-cell model needs:
   interface loop capped. The caps are where the component's attachments go
   (see :func:`cap_attachments` and :func:`cabaret.build_reference`).
 
-Only the segmented mesh and its per-face labels and SDF are used, so any
-grouping can be capped, not only the cuts the segmenter made.
+Two inputs are supported:
+
+- a neuromesh-cgal segmentation (:func:`load_segmentation`): one mesh with
+  per-face labels and SDF. Interfaces are found from the labels, so any
+  grouping can be capped, not only the cuts the segmenter made;
+- a Python neuromesh run (:func:`cabaret.neuromesh.load_neuromesh`): closed
+  parts with flat caps and junction records (attachments form a tree rooted
+  at the soma, contacts are extra edges). :func:`part_graph` and
+  :func:`component_surface` accept it in place of a :class:`Segmentation`.
 """
 
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import networkx as nx
 import numpy as np
@@ -30,6 +38,9 @@ import trimesh
 from numpy.typing import ArrayLike, NDArray
 
 from cabaret.tet import TetMesh
+
+if TYPE_CHECKING:
+    from cabaret.neuromesh import NeuromeshParts
 
 KINDS = ("soma", "dendrite", "spine", "axon")
 
@@ -100,7 +111,7 @@ def load_segmentation(directory: Path, scale: float = 1.0) -> Segmentation:
         face), ``*.sdf`` (SDF per face) and optionally
         ``*_segmented_merge_log.txt`` (settings, including ``soma_id``).
     scale : float
-        Factor converting file units to µm (0.005 for the owl data).
+        Factor converting file units to µm (0.00503 for the owl data).
 
     Returns
     -------
@@ -166,12 +177,14 @@ def _vector_area(points: NDArray[np.float64], closed: bool) -> NDArray[np.float6
     return 0.5 * np.cross(cur, nxt).sum(axis=0)
 
 
-def part_graph(seg: Segmentation) -> nx.MultiGraph:
+def part_graph(seg: "Segmentation | NeuromeshParts") -> nx.MultiGraph:
     """Graph of parts and the interfaces between them.
 
     Parameters
     ----------
-    seg : Segmentation
+    seg : Segmentation or cabaret.neuromesh.NeuromeshParts
+        For a neuromesh run, the graph is built from its junction records
+        instead (see Returns).
 
     Returns
     -------
@@ -184,7 +197,24 @@ def part_graph(seg: Segmentation) -> nx.MultiGraph:
         the higher part number) and ``area`` (µm², the area of a flat cap
         spanning the loop). Graph attributes: ``soma`` (the segmenter's
         ``soma_id``, or None) and ``n_loops``.
+
+        For a :class:`~cabaret.neuromesh.NeuromeshParts` run: nodes have
+        ``area`` (membrane only; neuromesh's ``parts.json`` area includes
+        the caps), ``n_faces`` (membrane faces), ``sdf`` (neuromesh's mean
+        SDF), ``centroid``, ``volume`` (µm³), ``kind`` (neuromesh's label),
+        ``unit`` (spine number, −1 otherwise; each neuromesh spine is one
+        part), ``section`` and ``has_points``. There is one edge per
+        junction, keyed by junction id, with ``junction``, ``kind``
+        (``"attachment"`` or ``"contact"``), ``parent``, ``child``,
+        ``closed`` (always True), ``centroid``, ``normal`` (unit, from
+        **parent into child**), ``area``, ``equivalent_radius``,
+        ``perimeter`` and ``mode``; no ``vertices``. ``soma`` is the root of
+        the attachment tree (see :func:`cabaret.neuromesh.attachment_tree`).
     """
+    if not isinstance(seg, Segmentation):
+        from cabaret.neuromesh import _part_graph
+
+        return _part_graph(seg)
     mesh, labels = seg.mesh, seg.labels
     faces = np.asarray(mesh.faces)
     face_area = mesh.area_faces
@@ -404,11 +434,50 @@ def _relabel(groups: NDArray[np.int64]) -> NDArray[np.int64]:
     return order[np.unique(groups, return_inverse=True)[1]]
 
 
+def links(graph: nx.MultiGraph) -> nx.MultiGraph:
+    """Return the graph of edges that may hold a component together.
+
+    For a neuromesh part graph (``graph.graph["source"] == "neuromesh"``)
+    these are the attachments only: a contact never joins two parts into one
+    component. Each component is then a connected piece of the attachment
+    tree, entered by exactly one attachment (none for the soma's), so it has
+    one parent and one root cap, and the component-level model stays a tree
+    with contacts as extra cycle-break edges (decisions.md, 2026-12-18). For
+    other part graphs every interface counts.
+
+    Parameters
+    ----------
+    graph : networkx.MultiGraph
+        A part graph.
+
+    Returns
+    -------
+    networkx.MultiGraph
+        ``graph`` itself, or a copy holding all its nodes and only its
+        attachment edges.
+    """
+    if graph.graph.get("source") != "neuromesh":
+        return graph
+    h = nx.MultiGraph(**graph.graph)
+    h.add_nodes_from(graph.nodes(data=True))
+    h.add_edges_from(
+        (a, b, k, d)
+        for a, b, k, d in graph.edges(keys=True, data=True)
+        if d.get("kind") == "attachment"
+    )
+    return h
+
+
 def check_partition(graph: nx.MultiGraph, partition: Partition) -> None:
-    """Raise ``ValueError`` if a component is not connected in ``graph``."""
+    """Raise ``ValueError`` if a component is not connected in ``graph``.
+
+    Connected means through :func:`links`: for a neuromesh part graph,
+    through attachments only.
+    """
+    g = links(graph)
     for c in range(partition.n_components):
         parts = partition.parts(c).tolist()
-        if not parts or not nx.is_connected(graph.subgraph(parts)):
+        if not parts or not nx.is_connected(g.subgraph(parts)):
             raise ValueError(f"component {c} is not connected: parts {parts}")
 
 
@@ -455,7 +524,8 @@ def merge_by_area(
     Repeatedly takes the smallest component that can still grow and merges
     it into its smallest neighbour, if their combined membrane stays within
     ``max_area``. Components containing a part of a kind in ``keep`` are
-    never merged.
+    never merged. Neighbours are taken through :func:`links`, so in a
+    neuromesh part graph a contact never makes two components neighbours.
 
     Parameters
     ----------
@@ -475,6 +545,7 @@ def merge_by_area(
     area = np.array([labelled.nodes[p]["area"] for p in range(len(comp))])
     kinds = [labelled.nodes[p]["kind"] for p in range(len(comp))]
     fixed = {comp[p] for p in range(len(comp)) if kinds[p] in keep}
+    adjacent = links(labelled)
     while True:
         sizes = Counter()
         for p, c in enumerate(comp):
@@ -486,7 +557,7 @@ def merge_by_area(
             nbrs = {
                 comp[q]
                 for p in np.flatnonzero(comp == c)
-                for q in labelled[p]
+                for q in adjacent[p]
                 if comp[q] != c and comp[q] not in fixed
             }
             fits = [n for n in nbrs if sizes[c] + sizes[n] <= max_area]
@@ -522,34 +593,64 @@ class ComponentSurface:
         For each cap, the component on its other side.
     parts : (K,) ndarray of int
         The component's parts.
+    cap_faces : list of (M,) ndarray of int
+        For each cap, its faces in ``mesh`` (the electrode's surface).
+    junctions : list of int
+        For each cap, its neuromesh junction id (empty for a neuromesh-cgal
+        segmentation, which has no junction records).
+    root : int or None
+        Index of the cap on the component's attachment toward the soma,
+        where its tree model is rooted; None for the soma's component and
+        for neuromesh-cgal segmentations.
     """
 
     mesh: trimesh.Trimesh
     caps: list[trimesh.Trimesh]
     neighbors: list[int]
     parts: NDArray[np.int64]
+    cap_faces: list[NDArray[np.int64]] = field(default_factory=list)
+    junctions: list[int] = field(default_factory=list)
+    root: int | None = None
 
 
 def component_surface(
-    seg: Segmentation, partition: Partition, c: int
+    seg: "Segmentation | NeuromeshParts", partition: Partition, c: int
 ) -> ComponentSurface:
     """Close component ``c`` by capping each loop where it meets the cell.
 
-    Each boundary loop is closed by a fan of triangles around the loop's
-    centroid, oriented outward. The fan is flat only for flat loops; it is
-    meant as input to a robust tetrahedralizer (fTetWild), not as a final
-    surface.
+    For a :class:`Segmentation`, each boundary loop is closed by a fan of
+    triangles around the loop's centroid, oriented outward. The fan is flat
+    only for flat loops; it is meant as input to a robust tetrahedralizer
+    (fTetWild), not as a final surface.
+
+    For a neuromesh run, the component's part meshes are joined: caps
+    between two of its parts are dropped and the rest are welded where
+    their vertices coincide (neuromesh writes shared caps exactly). The
+    remaining neuromesh caps are the component's caps, so a single part's
+    surface is its OBJ as written.
 
     Parameters
     ----------
-    seg : Segmentation
+    seg : Segmentation or cabaret.neuromesh.NeuromeshParts
     partition : Partition
     c : int
 
     Returns
     -------
     ComponentSurface
+        Membrane faces first, then the caps.
+
+    Raises
+    ------
+    ValueError
+        For a neuromesh run, if more than one attachment enters the
+        component (it is not one connected piece of the attachment tree,
+        see :func:`links`), since its root cap would be ambiguous.
     """
+    if not isinstance(seg, Segmentation):
+        from cabaret.neuromesh import _component_surface
+
+        return _component_surface(seg, partition, c)
     faces = np.asarray(seg.mesh.faces)
     comp_of_face = partition.component[seg.labels]
     own = np.flatnonzero(comp_of_face == c)
@@ -601,7 +702,11 @@ def component_surface(
     cap_meshes = [trimesh.Trimesh(verts, t, process=False).copy() for t in caps]
     for cm in cap_meshes:
         cm.remove_unreferenced_vertices()
-    return ComponentSurface(mesh, cap_meshes, neighbors, partition.parts(c))
+    ends = len(sub) + np.cumsum([0] + [len(t) for t in caps])
+    cap_faces = [np.arange(a, b) for a, b in zip(ends[:-1], ends[1:], strict=True)]
+    return ComponentSurface(
+        mesh, cap_meshes, neighbors, partition.parts(c), cap_faces=cap_faces
+    )
 
 
 def cap_attachments(

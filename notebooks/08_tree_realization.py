@@ -34,7 +34,7 @@ viz.use_style()
 
 MEMBRANE = cb.Passive(r_L=100.0, c_m=1.0, g_pas=2.63e-4)  # as in notebooks 02–04
 CACHE = Path("../data/cache")  # meshes are cached here (about 30 s each the first time)
-SCALE = 0.005  # µm per pixel of the TS1 data
+SCALE = 0.00503  # µm per pixel of the TS1 data
 
 # %% [markdown]
 # **The pipeline at a glance.** Each box is one step, with its method or

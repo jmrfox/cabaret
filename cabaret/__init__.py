@@ -6,6 +6,7 @@ from cabaret import (
     fit,
     graft,
     jaxley_io,
+    neuromesh,
     ports,
     reduce,
     segmentation,
@@ -28,6 +29,7 @@ from cabaret.circuit import (
 )
 from cabaret.fem import FemReport, current_density, fem_model, tet_gradient
 from cabaret.io import load_axon_groups, load_mesh, load_points
+from cabaret.neuromesh import load_neuromesh
 from cabaret.params import Passive
 from cabaret.reference import ReferenceModel, build_reference
 from cabaret.sites import (
@@ -65,7 +67,9 @@ __all__ = [
     "jitter_sites",
     "load_axon_groups",
     "load_mesh",
+    "load_neuromesh",
     "load_points",
+    "neuromesh",
     "point_port",
     "port_impedance",
     "ports",

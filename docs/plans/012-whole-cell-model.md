@@ -1,6 +1,7 @@
 # 012: The whole-cell effective model (roadmap)
 
-**Status:** active roadmap (2026-11-03; A done in plan 013)
+**Status:** active roadmap (2026-11-03; A done in plan 013; the Python
+neuromesh reader in plan 014, 2026-12-18)
 **Design sections:** [spines-and-cell.md](../design/spines-and-cell.md),
 [sites-and-scenarios.md](../design/sites-and-scenarios.md),
 [generative-model.md](../design/generative-model.md),
@@ -78,7 +79,16 @@ loops (multi-neck spines, dendrite loops). Confirm in A. Part areas: soma
       parameters (SDF threshold, merge rules) read from its logs, and
       `part_graph` takes the run directory. A partition is then
       (neuromesh run, grouping). Ask the user for 2–3 runs with different
-      parameters once A works on the current one.
+      parameters once A works on the current one. *Partly done (plan
+      014):* `load_neuromesh(run_dir, scale=...)` reads a Python neuromesh
+      run, and `part_graph` takes it; reading parameters for a sweep and
+      the 2–3 runs are still open.
+- [x] **Python neuromesh output** (plan 014): `parts.json`,
+      `junctions.json` and the closed part OBJs into the part graph
+      (attachments are a tree rooted at the soma, contacts are extra
+      edges), with each junction's cap as an electrode face set and the cap
+      toward the parent marked as the root. The whole-cell SWC plan
+      (decisions.md, 2026-12-18) builds C, D and E on this.
 - [x] One closed surface per component: the component's faces with each
       open loop fan-capped (`component_surface`, `cap_attachments`).
 
@@ -120,6 +130,9 @@ groups on TS1 only (10 axons: 8, 4, 4, 2, 2, 1, 1, 1, 1, 1), Sanculi et al.
 - [ ] `build_reference` with several attachments per component (already
       takes a list) and a per-component edge length chosen from the thinnest
       structure (SDF), cached as now.
+- [ ] Very small interface caps (down to 0.0006 µm² in the Python
+      neuromesh run, plan 014) may get no FEM nodes in `cap_attachments`:
+      check for empty electrodes, or treat tiny caps explicitly.
 - [ ] Ports = interface electrodes + sites. Dendrites get coverage sites
       (`sample_uniform`, K chosen by a port-basis convergence check).
 - [ ] **Soma both ways, compared:** BF's one compartment + access
@@ -136,7 +149,9 @@ groups on TS1 only (10 axons: 8, 4, 4, 2, 2, 1, 1, 1, 1, 1), Sanculi et al.
 
 ### D. Export: SWC plus sidecar
 
-- [ ] Settle open questions 7 and 9. Proposal: SWC with option (b)
+- [ ] Settle open questions 7 and 9. *Option (b) with a sidecar, contacts as
+      MASCAF cycle-break lines, chosen 2026-12-18 (decisions.md); not built
+      yet.* Proposal: SWC with option (b)
       (effective radius and length matching both κ and area), node positions
       at compartment centroids, tree only (component-level loops go in the
       sidecar). Header: format version, component id, parent component,

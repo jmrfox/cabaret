@@ -8,7 +8,7 @@ mesh, and how a spine's neck port is defined. Code: `cabaret/graft.py`,
 
 ## The data
 
-- **Units:** 5 nm pixels (0.005 µm/px). `load_mesh(path, scale)` converts
+- **Units:** 5.03 nm pixels (0.00503 µm/px). `load_mesh(path, scale)` converts
   to µm.
 - **Whole cell:** `data/cell.obj`, byte-identical to
   `cell_wrapped_simplified_1cc.obj`. Soma and all 76 toric spines form one

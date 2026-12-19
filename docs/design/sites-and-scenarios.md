@@ -10,7 +10,7 @@ the same objects, so analyses don't change when data changes. Code:
 
 ## Loading real data *(implemented)*
 
-- `TS*_AZ.txt` has one active-zone point (`x y z`, in pixels at 0.005 µm/px)
+- `TS*_AZ.txt` has one active-zone point (`x y z`, in pixels at 0.00503 µm/px)
   per row. AZs are indexed by row number.
 - `TS1_syn_axon_dist.txt` lists those row numbers (1-based), one presynaptic
   axon per line. `load_axon_groups` turns them into 0-based groups.

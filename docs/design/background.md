@@ -17,7 +17,8 @@ Back to the [design index](README.md).
 - Facts from the original description (Sanculi et al. 2020, "Toric Spines at
   a Site of Learning", *eNeuro* 7(1), ENEURO.0197-19.2019,
   [PMC6944481](https://pmc.ncbi.nlm.nih.gov/articles/PMC6944481/)):
-  - **Imaging:** SBEM at 5 nm × 5 nm × 70 nm. Only the postsynaptic neuron
+  - **Imaging:** SBEM at 5 nm × 5 nm × 70 nm (as published; the mesh files
+    use 5.03 nm pixels, decisions.md 2026-12-18). Only the postsynaptic neuron
     was DAB-filled (retrograde tracer from the optic tectum), so PSDs were
     obscured. Presynaptic axons were unlabeled.
   - **Spines:** 76 toric spines on one space-specific neuron (52 dendritic,

@@ -199,7 +199,7 @@ $d_{ij} = R_{ii} + R_{jj} - 2R_{ij}$. Tree realization starts from it
 ## 6. Meshing
 
 - **Input:** a closed (watertight) surface in µm. The TS data are in
-  0.005 µm pixels.
+  0.00503 µm pixels.
 - **Tetrahedralization:** fTetWild (`pytetwild`), with a target edge length
   and an **envelope**, the maximum distance the meshed surface may move
   from the input. The envelope must stay far below the thinnest neck radius

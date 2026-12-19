@@ -23,7 +23,7 @@ import pyvista as pv
 
 from cabaret import segmentation as sg
 
-SCALE = 0.005  # µm per pixel
+SCALE = 0.00503  # µm per pixel
 KIND_COLOR = {
     "soma": "#e34948",
     "dendrite": "#2a78d6",

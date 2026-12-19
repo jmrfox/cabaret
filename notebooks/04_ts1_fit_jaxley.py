@@ -28,7 +28,7 @@ import numpy as np
 import cabaret as cb
 from cabaret import fit, graft, jaxley_io, ports, reduce, toric
 
-SCALE = 0.005  # µm per pixel
+SCALE = 0.00503  # µm per pixel
 MEMBRANE = cb.Passive(r_L=100.0, c_m=1.0, g_pas=2.63e-4)  # high-conductance, as before
 FREQS = [0.0, 100.0, 1000.0]  # Hz
 

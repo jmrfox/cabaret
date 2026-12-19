@@ -2,6 +2,85 @@
 
 A short log of design choices, new dependencies and changes of direction. Newest first.
 
+## 2026-12-18: Pixel size is 5.03 nm (D-5)
+**Context:** cabaret converted the owl data with 5 nm per pixel
+(0.005 µm), while the Python neuromesh's point reader uses 5.03 nm. The
+published imaging resolution is 5 nm × 5 nm × 70 nm.
+**Decision:** The user settled the mesh's pixel size at **5.03 nm
+(0.00503 µm per pixel)**, matching neuromesh. cabaret uses it for
+`cell.obj`, the neuromesh outputs and the `TS*` spine files, which share
+one pixel coordinate frame (`data/README.md`): giving them different
+scales would misplace a spine relative to the cell by about 0.36 µm at
+60 µm from the origin. The change is 0.6 % in length, 1.2 % in area and
+1.8 % in volume. MASCAF's plotting code defaults to 5 nm per pixel for
+the same spines; that is a default, not a measurement, and is left to
+MASCAF. Past plans (003, 008, 011) keep the numbers they recorded at
+0.005. The results saved inside the notebooks were made at 0.005 and
+are stale until the notebooks are rerun. The tetrahedral mesh cache was
+keyed by file name only, and its 10 % volume check would not catch a
+1.8 % change, so `tetrahedralize_cached` now stores a hash of the surface
+as given (in µm, so it covers the scale) and of the meshing settings
+with each mesh, and rebuilds when they differ. Meshes cached before this
+have no hash and are rebuilt. The refined mesh of
+`scripts/ts1_mesh_convergence.py`, saved outside `tetrahedralize_cached`,
+carries the key of the mesh it was refined from plus `:refined`, and is
+rebuilt in the same way.
+
+## 2026-12-18: Whole-cell SWC from the Python neuromesh partition (plan 014)
+**Context:** The user approved a plan (D-2 of the neuromesh Session) to
+partition `cell.obj` with the Python neuromesh, guided by the labelled
+synapse points, fit a cabaret model to each part and stitch the fits into
+one SWC for the whole cell. cabaret read only the old neuromesh-cgal
+output (`.seg`, plan 013).
+**Decision:** The choices that affect cabaret:
+1. **Where the work lives:** in cabaret, following plan 012 (C fit, D
+   export, E assembly). neuromesh stays a partitioner and needs no
+   changes. Plan 014 adds the reader (`cabaret.neuromesh.load_neuromesh`),
+   which plugs into the existing `part_graph`, `Partition`,
+   `component_surface` and `cap_attachments` instead of a parallel API.
+   The `.seg` path is unchanged. Rejected: a new glue package, or fitting
+   inside neuromesh (both would duplicate cabaret's FEM and fitting).
+2. **Thin slice first:** soma, one dendrite and its spines, end to end to
+   one stitched SWC, checked with plan 012's exact test; then all parts.
+3. **Attachment = cap electrode:** one equipotential electrode per
+   junction cap. Each part's tree is rooted at the cap toward its parent
+   (`ComponentSurface.root`), and stitching joins a child's root node to
+   the parent's matching cap node at the junction point. Rejected: a
+   nearest-node geometric join.
+4. **SWC option (b) plus a sidecar** (open question 7): each fitted edge
+   gets an effective radius and length matching both κ and membrane area,
+   nodes at compartment centroids; a `.json`/`.npz` sidecar per part holds
+   the exact values. The stitched SWC is a tree.
+5. **Contacts** (neuromesh junctions outside the attachment tree) are
+   written as MASCAF-style cycle-break lines in the SWC header and in the
+   sidecar, so a simulator can add them back. Rejected: dropping them.
+6. **Soma both ways** (one compartment with access resistances, and a
+   tree; keep the better, as plan 012 C says). **Spines without points**
+   (`spine NP<n>`) are fitted like the others, with their junction port
+   plus coverage sites; the synapse-site sampler (012 B) stays out of
+   scope.
+
+**Units:** neuromesh writes the input's units (pixels for the owl data).
+`load_neuromesh` requires `scale` (µm per unit) as a keyword with no
+default, so pixels and µm can't mix silently. (The pixel size itself was
+settled later the same day; see the entry above.)
+**Junction normals** in a neuromesh part graph point from parent into child
+(neuromesh's convention), unlike the lower-to-higher part convention of the
+`.seg` graph; each edge records `parent` and `child`.
+**Components hang from one attachment** (from choices 3 and 5): in a
+neuromesh part graph, a component must be connected through attachment
+junctions only, and a contact never justifies merging two parts
+(`segmentation.links`, used by `check_partition` and `merge_by_area`).
+A component is then one connected piece of the attachment tree, entered
+by exactly one attachment, so it has one parent and one root cap, the
+stitched SWC stays a tree, and every contact stays a cycle-break line.
+`component_surface` raises if a hand-made partition breaks this. Rejected:
+treating contacts as adjacency, as for `.seg` graphs. On the real cell a
+spine–spine contact then put two attachment branches into one component
+at a 200 µm² budget, and the root cap was chosen silently (PR #1 review).
+(The 2026-11-30 entry below names a "plan 014" that was never committed;
+this plan takes the number.)
+
 ## 2026-12-01: Declare direct dependencies
 **Context:** `networkx`, `pandas`, `jax` and `cycler` were imported by the package, and
 Pillow by a script, but came in only through other packages.

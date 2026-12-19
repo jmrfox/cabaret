@@ -32,7 +32,7 @@ from cabaret import graft, ports, reduce, toric, viz
 
 pv.set_jupyter_backend("static")
 
-SCALE = 0.005  # µm per pixel
+SCALE = 0.00503  # µm per pixel
 MEMBRANE = cb.Passive(
     r_L=100.0, c_m=1.0, g_pas=2.63e-4
 )  # high-conductance, as in notebook 02
